@@ -1,0 +1,3454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ballon d&#39;Or — Ceremonial Oficial</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+:root {
+  --black: #080808;
+  --dark: #101010;
+  --dark2: #181818;
+  --dark3: #222222;
+  --gold: #c9a84c;
+  --gold2: #e8c96a;
+  --gold3: #f5d980;
+  --gold-dark: #8b6914;
+  --white: #f0ead6;
+  --gray: #888888;
+  --gray2: #555555;
+  --red: #c0392b;
+  --green: #27ae60;
+  --font-h: 'Cinzel', serif;
+  --font-b: 'Montserrat', sans-serif;
+  --radius: 8px;
+  --trans: all 0.3s ease;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-b);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+#app { min-height: 100vh; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--dark); }
+::-webkit-scrollbar-thumb { background: var(--gold-dark); border-radius: 3px; }
+
+/* ===== TOAST ===== */
+#toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--dark2); border: 1px solid var(--gold);
+  color: var(--white); padding: 12px 28px; border-radius: 40px;
+  font-family: var(--font-b); font-size: 0.9rem; z-index: 99999;
+  transition: transform 0.4s ease; pointer-events: none; white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===== TOPBAR ===== */
+.topbar {
+  background: var(--dark); border-bottom: 1px solid var(--gold-dark);
+  padding: 0 24px; display: flex; align-items: center;
+  justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100;
+}
+.topbar-logo {
+  font-family: var(--font-h); font-size: 1.1rem; color: var(--gold);
+  letter-spacing: 3px; text-transform: uppercase; cursor: pointer;
+}
+.topbar-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.topbar-nav button {
+  background: transparent; border: 1px solid var(--gold-dark);
+  color: var(--gray); padding: 6px 14px; border-radius: 20px;
+  font-family: var(--font-b); font-size: 0.78rem; cursor: pointer;
+  transition: var(--trans); letter-spacing: 1px;
+}
+.topbar-nav button:hover, .topbar-nav button.active {
+  border-color: var(--gold); color: var(--gold);
+  background: rgba(201,168,76,0.08);
+}
+.topbar-badge {
+  font-size: 0.7rem; padding: 3px 10px; border-radius: 20px;
+  background: rgba(201,168,76,0.15); border: 1px solid var(--gold);
+  color: var(--gold); margin-left: 8px;
+}
+
+/* ===== HERO ===== */
+.hero {
+  text-align: center; padding: 70px 20px 50px;
+  background: radial-gradient(ellipse at center top, rgba(201,168,76,0.12) 0%, transparent 70%);
+}
+.hero-subtitle { color: var(--gold); font-size: 0.8rem; letter-spacing: 6px; text-transform: uppercase; margin-bottom: 14px; }
+.hero-title { font-family: var(--font-h); font-size: clamp(2.2rem, 6vw, 5rem); color: var(--gold2); line-height: 1.1; margin-bottom: 10px; text-shadow: 0 0 40px rgba(201,168,76,0.4); }
+.hero-year { font-family: var(--font-h); font-size: clamp(1rem, 3vw, 1.6rem); color: var(--gray); letter-spacing: 4px; margin-bottom: 30px; }
+.hero-status {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 22px; border-radius: 30px;
+  font-size: 0.85rem; font-weight: 600; letter-spacing: 1px;
+}
+.hero-status.open { background: rgba(39,174,96,0.15); border: 1px solid #27ae60; color: #27ae60; }
+.hero-status.closed { background: rgba(192,57,43,0.15); border: 1px solid #c0392b; color: #c0392b; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+/* ===== COUNTDOWN ===== */
+.countdown { display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap; }
+.countdown-unit { text-align: center; min-width: 70px; }
+.countdown-num { font-family: var(--font-h); font-size: 2.2rem; color: var(--gold); line-height: 1; }
+.countdown-label { font-size: 0.68rem; color: var(--gray); text-transform: uppercase; letter-spacing: 2px; }
+
+/* ===== AWARDS GRID ===== */
+.awards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px; padding: 20px 28px 60px; max-width: 1300px; margin: 0 auto;
+}
+.award-card {
+  background: var(--dark2); border: 1px solid var(--dark3);
+  border-radius: var(--radius); padding: 28px; cursor: pointer;
+  transition: var(--trans); position: relative; overflow: hidden;
+}
+.award-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0; transition: var(--trans);
+}
+.award-card:hover { border-color: var(--gold-dark); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+.award-card:hover::before { opacity: 1; }
+.award-card-icon { font-size: 2.4rem; margin-bottom: 14px; }
+.award-card-name { font-family: var(--font-h); font-size: 1rem; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.award-card-desc { font-size: 0.8rem; color: var(--gray); line-height: 1.5; margin-bottom: 16px; }
+.award-card-footer { display: flex; justify-content: space-between; align-items: center; }
+.award-card-votes { font-size: 0.75rem; color: var(--gray2); }
+.award-card-btn {
+  background: transparent; border: 1px solid var(--gold);
+  color: var(--gold); padding: 6px 16px; border-radius: 20px;
+  font-size: 0.75rem; cursor: pointer; font-family: var(--font-b);
+  transition: var(--trans); letter-spacing: 1px;
+}
+.award-card-btn:hover { background: var(--gold); color: var(--black); }
+.award-card-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.award-card.main-award { border-color: var(--gold-dark); }
+.award-card.main-award .award-card-name { font-size: 1.15rem; }
+.voted-badge {
+  position: absolute; top: 12px; right: 12px;
+  background: rgba(39,174,96,0.2); border: 1px solid #27ae60;
+  color: #27ae60; font-size: 0.65rem; padding: 3px 10px; border-radius: 10px;
+  letter-spacing: 1px;
+}
+
+/* ===== VOTE VIEW ===== */
+.vote-header { text-align: center; padding: 40px 20px 20px; }
+.vote-header h1 { font-family: var(--font-h); font-size: clamp(1.6rem, 4vw, 3rem); color: var(--gold); margin-bottom: 8px; }
+.vote-header p { color: var(--gray); font-size: 0.9rem; max-width: 500px; margin: 0 auto 16px; }
+.vote-instructions {
+  background: rgba(201,168,76,0.07); border: 1px solid var(--gold-dark);
+  border-radius: var(--radius); padding: 14px 20px; max-width: 700px; margin: 0 auto 30px;
+  font-size: 0.85rem; color: var(--white); line-height: 1.6; text-align: left;
+}
+.vote-instructions strong { color: var(--gold); }
+.vote-selection-bar {
+  position: sticky; top: 60px; z-index: 50;
+  background: var(--dark); border-bottom: 1px solid var(--dark3);
+  padding: 10px 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+}
+.selection-slot {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--dark2); border: 1px solid var(--dark3);
+  border-radius: 30px; padding: 6px 16px; min-width: 180px;
+  transition: var(--trans);
+}
+.selection-slot.filled { border-color: var(--gold); background: rgba(201,168,76,0.1); }
+.slot-num { font-family: var(--font-h); font-size: 1.1rem; color: var(--gold); min-width: 24px; }
+.slot-pts { font-size: 0.7rem; color: var(--gold); background: rgba(201,168,76,0.2); padding: 2px 7px; border-radius: 10px; }
+.slot-name { font-size: 0.8rem; color: var(--white); flex: 1; }
+.slot-empty { font-size: 0.8rem; color: var(--gray2); flex: 1; }
+.slot-x { color: var(--gray); cursor: pointer; font-size: 1rem; padding: 0 4px; }
+.slot-x:hover { color: var(--red); }
+.players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px; padding: 20px 24px 30px; max-width: 1300px; margin: 0 auto;
+}
+.player-card {
+  background: var(--dark2); border: 1px solid var(--dark3);
+  border-radius: var(--radius); padding: 16px; cursor: pointer;
+  transition: var(--trans); text-align: center; position: relative;
+}
+.player-card:hover { border-color: var(--gold-dark); transform: translateY(-2px); }
+.player-card.selected-1 { border-color: var(--gold2); background: rgba(201,168,76,0.12); }
+.player-card.selected-2 { border-color: #aaa; background: rgba(160,160,160,0.08); }
+.player-card.selected-3 { border-color: #cd7f32; background: rgba(205,127,50,0.08); }
+.player-card.disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+.player-photo {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+  margin: 0 auto 10px; display: block;
+  border: 2px solid var(--dark3); background: var(--dark3);
+}
+.player-photo-placeholder {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: var(--dark3); margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; border: 2px solid var(--dark3);
+}
+.club-badge-small {
+  width: 28px; height: 28px; object-fit: contain;
+  position: absolute; top: 10px; right: 10px;
+}
+.player-name { font-family: var(--font-h); font-size: 0.82rem; color: var(--white); margin-bottom: 3px; }
+.player-club { font-size: 0.72rem; color: var(--gray); margin-bottom: 6px; }
+.player-stats { font-size: 0.68rem; color: var(--gray2); }
+.selection-badge {
+  position: absolute; top: -6px; left: -6px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-h); font-size: 0.75rem; font-weight: 700;
+}
+.badge-1 { background: var(--gold); color: var(--black); }
+.badge-2 { background: #aaa; color: var(--black); }
+.badge-3 { background: #cd7f32; color: var(--black); }
+.vote-submit-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--dark); border-top: 1px solid var(--dark3);
+  padding: 14px 24px; display: flex; justify-content: center; gap: 14px; z-index: 50;
+}
+.btn-primary {
+  background: var(--gold); color: var(--black); border: none;
+  padding: 11px 32px; border-radius: 30px; font-family: var(--font-b);
+  font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: var(--trans);
+  letter-spacing: 1px;
+}
+.btn-primary:hover { background: var(--gold3); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-ghost {
+  background: transparent; color: var(--gray);
+  border: 1px solid var(--dark3); padding: 11px 24px;
+  border-radius: 30px; font-family: var(--font-b); font-size: 0.9rem;
+  cursor: pointer; transition: var(--trans);
+}
+.btn-ghost:hover { border-color: var(--gray2); color: var(--white); }
+
+/* ===== ADMIN ===== */
+.admin-bar {
+  background: rgba(201,168,76,0.08); border-bottom: 1px solid var(--gold-dark);
+  padding: 8px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.admin-label { font-family: var(--font-h); font-size: 0.75rem; color: var(--gold); letter-spacing: 2px; }
+.admin-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.admin-tab {
+  background: transparent; border: 1px solid var(--dark3);
+  color: var(--gray); padding: 6px 14px; border-radius: 6px;
+  font-family: var(--font-b); font-size: 0.78rem; cursor: pointer; transition: var(--trans);
+}
+.admin-tab.active, .admin-tab:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.1); }
+.admin-logout { margin-left: auto; color: var(--red); font-size: 0.75rem; cursor: pointer; background: none; border: 1px solid rgba(192,57,43,0.3); padding: 5px 12px; border-radius: 6px; }
+
+.admin-panel { max-width: 1100px; margin: 0 auto; padding: 28px 20px 80px; }
+.admin-section-title {
+  font-family: var(--font-h); font-size: 1.1rem; color: var(--gold);
+  margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--dark3);
+  display: flex; align-items: center; gap: 10px;
+}
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 14px; margin-bottom: 24px; }
+.admin-field { display: flex; flex-direction: column; gap: 6px; }
+.admin-field label { font-size: 0.75rem; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; }
+.admin-field input, .admin-field select, .admin-field textarea {
+  background: var(--dark2); border: 1px solid var(--dark3);
+  color: var(--white); padding: 9px 12px; border-radius: 6px;
+  font-family: var(--font-b); font-size: 0.88rem; outline: none; transition: var(--trans);
+}
+.admin-field input:focus, .admin-field select:focus, .admin-field textarea:focus { border-color: var(--gold-dark); }
+.admin-field textarea { min-height: 80px; resize: vertical; }
+.admin-field select option { background: var(--dark2); }
+.btn-sm {
+  background: transparent; border: 1px solid var(--gold-dark);
+  color: var(--gold); padding: 7px 16px; border-radius: 6px;
+  font-size: 0.8rem; cursor: pointer; font-family: var(--font-b); transition: var(--trans);
+}
+.btn-sm:hover { background: rgba(201,168,76,0.15); }
+.btn-danger { border-color: rgba(192,57,43,0.5); color: var(--red); }
+.btn-danger:hover { background: rgba(192,57,43,0.15); }
+.btn-success { border-color: rgba(39,174,96,0.5); color: var(--green); }
+.btn-success:hover { background: rgba(39,174,96,0.15); }
+.btn-big {
+  background: var(--gold); color: var(--black); border: none;
+  padding: 12px 28px; border-radius: 8px; font-family: var(--font-h);
+  font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: var(--trans);
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.btn-big:hover { background: var(--gold2); }
+.btn-big:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-big.danger { background: var(--red); color: var(--white); }
+.btn-big.danger:hover { background: #e74c3c; }
+
+.players-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.players-table th { background: var(--dark3); color: var(--gold); padding: 10px 12px; text-align: left; font-family: var(--font-h); font-size: 0.75rem; letter-spacing: 1px; }
+.players-table td { padding: 10px 12px; border-bottom: 1px solid var(--dark3); color: var(--white); vertical-align: middle; }
+.players-table tr:hover td { background: rgba(201,168,76,0.04); }
+.players-table img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid var(--dark3); }
+.players-table .badge-img { width: 28px; height: 28px; object-fit: contain; }
+
+.inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; }
+.inline-form input { flex: 1; min-width: 140px; }
+
+.status-pill {
+  display: inline-block; padding: 3px 10px; border-radius: 10px;
+  font-size: 0.7rem; font-weight: 600; letter-spacing: 1px;
+}
+.status-open { background: rgba(39,174,96,0.2); color: var(--green); border: 1px solid rgba(39,174,96,0.4); }
+.status-closed { background: rgba(192,57,43,0.2); color: var(--red); border: 1px solid rgba(192,57,43,0.4); }
+.status-pending { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+
+.override-list { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+.override-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--dark2); border: 1px solid var(--dark3);
+  border-radius: 6px; padding: 8px 12px;
+}
+.override-item .pos { font-family: var(--font-h); color: var(--gold); min-width: 30px; }
+.override-item .pname { flex: 1; font-size: 0.85rem; }
+.override-item .pts { font-size: 0.75rem; color: var(--gray); min-width: 60px; }
+.override-item select { background: var(--dark3); border: 1px solid var(--gold-dark); color: var(--white); padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; }
+.info-box {
+  background: rgba(201,168,76,0.06); border: 1px solid rgba(201,168,76,0.2);
+  border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;
+  font-size: 0.82rem; color: var(--gray); line-height: 1.6;
+}
+.info-box strong { color: var(--gold); }
+
+/* ===== CEREMONY ===== */
+#ceremony-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: #000; z-index: 9000;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+#ceremony-overlay.active { display: flex; }
+.ceremony-bg {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at center, rgba(201,168,76,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.ceremony-particle {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9001;
+  /* Glow suave tipo luciérnaga */
+  box-shadow: 0 0 6px 2px currentColor;
+}
+/* Movimiento orgánico: combina drift horizontal + vertical suave */
+@keyframes firefly-float {
+  0%   { transform: translate(0px, 0px);       opacity: 0;    }
+  8%   { opacity: 1; }
+  25%  { transform: translate(12px, -18px);    opacity: 0.9;  }
+  40%  { transform: translate(-8px, -32px);    opacity: 0.5;  }
+  55%  { transform: translate(16px, -48px);    opacity: 1;    }
+  70%  { transform: translate(-5px, -62px);    opacity: 0.6;  }
+  85%  { transform: translate(10px, -78px);    opacity: 0.85; }
+  100% { transform: translate(-3px, -95px);    opacity: 0;    }
+}
+/* Pulso de brillo independiente — efecto parpadeo luciérnaga */
+@keyframes firefly-pulse {
+  0%,100% { filter: brightness(1)   blur(0px);  }
+  30%      { filter: brightness(2.5) blur(1px);  }
+  60%      { filter: brightness(0.6) blur(0px);  }
+  80%      { filter: brightness(2)   blur(0.5px);}
+}
+.ceremony-content {
+  position: relative; z-index: 1;
+  text-align: center; padding: 20px;
+  width: 100%; max-width: 900px;
+  opacity: 0; transition: opacity 0.9s ease;
+}
+.ceremony-content.visible { opacity: 1; }
+.ceremony-position-num {
+  font-family: var(--font-h); font-size: clamp(4rem, 15vw, 9rem);
+  color: var(--gold); line-height: 1; text-shadow: 0 0 60px rgba(201,168,76,0.5);
+  animation: glow-pulse 2s infinite;
+}
+@keyframes glow-pulse { 0%,100%{text-shadow:0 0 60px rgba(201,168,76,0.5)} 50%{text-shadow:0 0 100px rgba(201,168,76,0.8), 0 0 140px rgba(201,168,76,0.3)} }
+.ceremony-position-label { font-size: 0.75rem; color: var(--gray); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 30px; }
+.ceremony-player-photo {
+  width: clamp(90px, 16vw, 160px);
+  height: clamp(90px, 16vw, 160px);
+  border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--gold); margin: 0 auto 20px;
+  box-shadow: 0 0 60px rgba(201,168,76,0.4);
+  display: block;
+}
+.ceremony-player-photo-ph {
+  width: clamp(90px, 16vw, 160px);
+  height: clamp(90px, 16vw, 160px);
+  border-radius: 50%; background: var(--dark3);
+  border: 3px solid var(--gold); margin: 0 auto 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem; box-shadow: 0 0 60px rgba(201,168,76,0.4);
+}
+.ceremony-player-name {
+  font-family: var(--font-h); font-size: clamp(1.4rem, 4vw, 2.8rem);
+  color: var(--white); margin-bottom: 10px;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.8);
+}
+.ceremony-club-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ceremony-club-badge {
+  width: 40px; height: 40px; object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));
+}
+.ceremony-club-badge-ph {
+  width: 40px; height: 40px; background: var(--dark3);
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+}
+.ceremony-club-name { font-size: 0.85rem; color: var(--gold); letter-spacing: 2px; }
+.ceremony-pts { font-family: var(--font-h); font-size: 1rem; color: var(--gold-dark); margin-top: 10px; letter-spacing: 2px; }
+.ceremony-progress { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; }
+.progress-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dark3); transition: var(--trans); }
+.progress-dot.done { background: var(--gold-dark); }
+.progress-dot.current { background: var(--gold2); }
+
+/* Finalists Screen */
+.finalists-screen { width: 100%; }
+.finalists-title {
+  font-family: var(--font-h); font-size: clamp(2rem, 6vw, 4rem);
+  color: var(--gold); text-align: center; margin-bottom: 6px;
+  text-shadow: 0 0 80px rgba(201,168,76,0.6); letter-spacing: 4px;
+}
+.finalists-subtitle { text-align: center; font-size: 0.7rem; color: var(--gray); letter-spacing: 6px; text-transform: uppercase; margin-bottom: 36px; }
+.finalists-grid { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.finalist-card {
+  text-align: center; padding: 16px; background: rgba(201,168,76,0.06);
+  border: 1px solid rgba(201,168,76,0.3); border-radius: 8px;
+  min-width: 140px; max-width: 170px;
+  opacity: 0; transform: translateY(30px);
+  transition: all 0.6s ease;
+}
+.finalist-card.shown { opacity: 1; transform: translateY(0); }
+.finalist-card img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto; }
+.finalist-card .ph { width: 64px; height: 64px; border-radius: 50%; background: var(--dark3); border: 2px solid var(--gold); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+.finalist-card .fn { font-family: var(--font-h); font-size: 0.75rem; color: var(--white); }
+.finalist-card .fc { font-size: 0.68rem; color: var(--gold); margin-top: 4px; }
+.ceremony-continue-btn {
+  margin-top: 30px; background: transparent;
+  border: 1px solid var(--gold); color: var(--gold);
+  padding: 10px 30px; border-radius: 30px; font-family: var(--font-h);
+  font-size: 0.9rem; cursor: pointer; transition: var(--trans); letter-spacing: 2px;
+}
+.ceremony-continue-btn:hover { background: rgba(201,168,76,0.15); }
+
+/* Suspense Screen */
+.suspense-screen { width: 100%; }
+.suspense-duo { display: flex; gap: 40px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.suspense-card {
+  text-align: center; padding: 24px; min-width: 200px;
+  opacity: 0; transition: opacity 1s ease;
+}
+.suspense-card.shown { opacity: 1; }
+.suspense-card img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); margin: 0 auto 12px; display: block; box-shadow: 0 0 40px rgba(201,168,76,0.3); }
+.suspense-card .ph { width: 90px; height: 90px; border-radius: 50%; background: var(--dark3); border: 3px solid var(--gold); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; box-shadow: 0 0 40px rgba(201,168,76,0.3); }
+.suspense-card .sn { font-family: var(--font-h); font-size: 1.2rem; color: var(--white); }
+.suspense-vs { font-family: var(--font-h); font-size: 2rem; color: var(--gold-dark); opacity: 0; transition: opacity 0.8s ease 0.5s; }
+.suspense-vs.shown { opacity: 1; }
+.blackout { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; opacity: 0; transition: opacity 3s ease; pointer-events: none; }
+.blackout.full { opacity: 1; }
+
+/* Winner Screen */
+.winner-text {
+  font-family: var(--font-h); font-size: clamp(0.9rem, 3vw, 1.4rem);
+  color: var(--gold); letter-spacing: 6px; text-transform: uppercase;
+  margin-bottom: 24px; animation: winner-glow 2s infinite;
+}
+@keyframes winner-glow { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.winner-name { font-family: var(--font-h); font-size: clamp(2rem, 7vw, 5rem); color: var(--white); text-shadow: 0 0 60px rgba(201,168,76,0.6); margin-bottom: 10px; }
+.winner-club { font-family: var(--font-h); font-size: 1rem; color: var(--gold); letter-spacing: 3px; margin-bottom: 30px; }
+.winner-trophy { font-size: 4rem; margin-bottom: 20px; animation: trophy-spin 4s ease infinite; }
+@keyframes trophy-spin { 0%,100%{transform:rotate(-5deg) scale(1)} 50%{transform:rotate(5deg) scale(1.1)} }
+.confetti-piece {
+  position: absolute; width: 8px; height: 8px;
+  animation: confetti-fall linear infinite;
+  border-radius: 2px; pointer-events: none;
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+.highlights-container { margin-top: 20px; }
+.highlights-container iframe { border: 2px solid var(--gold-dark); border-radius: 8px; }
+.highlights-container video { border: 2px solid var(--gold-dark); border-radius: 8px; max-width: 100%; }
+.ceremony-exit { position: absolute; top: 16px; right: 20px; background: transparent; border: 1px solid var(--dark3); color: var(--gray); padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; cursor: pointer; z-index: 10; transition: var(--trans); }
+.ceremony-exit:hover { border-color: var(--gray); color: var(--white); }
+.ceremony-skip { position: absolute; top: 16px; left: 20px; background: transparent; border: 1px solid var(--dark3); color: var(--gray); padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; cursor: pointer; z-index: 10; transition: var(--trans); }
+.ceremony-skip:hover { border-color: var(--gray); color: var(--white); }
+/* Barra fija inferior para el admin durante la ceremonia */
+#ceremony-admin-bar {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,0.7); border-top: 1px solid rgba(201,168,76,0.2);
+  padding: 12px 24px; display: none;
+  align-items: center; justify-content: center; gap: 14px; z-index: 20;
+  backdrop-filter: blur(6px);
+}
+#ceremony-admin-bar.visible { display: flex; }
+.ceremony-next-btn {
+  background: var(--gold); color: var(--black); border: none;
+  padding: 10px 28px; border-radius: 30px; font-family: var(--font-h);
+  font-size: 0.88rem; font-weight: 700; cursor: pointer;
+  transition: var(--trans); letter-spacing: 2px;
+}
+.ceremony-next-btn:hover { background: var(--gold2); }
+.ceremony-next-label { font-size: 0.72rem; color: var(--gray); font-family: var(--font-b); letter-spacing: 1px; }
+
+/* ===== HISTORY ===== */
+.history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 16px; padding: 20px; max-width: 1100px; margin: 0 auto; }
+.history-card { background: var(--dark2); border: 1px solid var(--dark3); border-radius: 8px; padding: 24px; transition: var(--trans); }
+.history-card:hover { border-color: var(--gold-dark); }
+.history-year { font-family: var(--font-h); font-size: 2rem; color: var(--gold); margin-bottom: 16px; }
+.history-winners { display: flex; flex-direction: column; gap: 10px; }
+.hw-row { display: flex; gap: 10px; align-items: center; }
+.hw-icon { font-size: 1.1rem; min-width: 28px; }
+.hw-award { font-size: 0.7rem; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; min-width: 100px; }
+.hw-winner { font-size: 0.85rem; color: var(--white); }
+.history-empty { text-align: center; padding: 60px 20px; color: var(--gray); }
+.history-empty .icon { font-size: 3rem; margin-bottom: 14px; }
+
+/* ===== RESULTS TABLE ===== */
+.results-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 14px; }
+.results-table th { background: var(--dark3); color: var(--gold); padding: 10px 12px; text-align: left; font-family: var(--font-h); font-size: 0.75rem; letter-spacing: 1px; }
+.results-table td { padding: 10px 12px; border-bottom: 1px solid var(--dark3); }
+.results-table .rank { font-family: var(--font-h); color: var(--gold); }
+.results-table .gold-row td { background: rgba(201,168,76,0.08); }
+.results-table img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--dark3); }
+
+/* ===== AWARD SVG ICONS ===== */
+.award-icon-svg { display:inline-flex; align-items:center; vertical-align:middle; }
+.award-card-icon svg { width:32px; height:32px; }
+.admin-section-title svg { width:16px; height:16px; vertical-align:middle; margin-right:4px; }
+.hw-icon svg { width:14px; height:14px; vertical-align:middle; }
+.ceremony-award-icon svg { width:clamp(36px,7vw,64px); height:clamp(36px,7vw,64px); filter:drop-shadow(0 0 14px rgba(201,168,76,0.55)); }
+/* En tarjetas de votación el placeholder del ícono es pequeño */
+.player-photo-placeholder svg { width:28px; height:28px; opacity:0.6; }
+.section-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dark), transparent); margin: 28px 0; }
+.empty-state { text-align: center; padding: 50px 20px; color: var(--gray); }
+.empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.7rem; }
+.tag-gold { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+.tag-green { background: rgba(39,174,96,0.15); color: var(--green); border: 1px solid rgba(39,174,96,0.3); }
+.tag-red { background: rgba(192,57,43,0.15); color: var(--red); border: 1px solid rgba(192,57,43,0.3); }
+
+.loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; gap: 20px; }
+.loading-spinner { width: 50px; height: 50px; border: 3px solid var(--dark3); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-family: var(--font-h); color: var(--gold); font-size: 0.9rem; letter-spacing: 4px; }
+
+/* ===== IMAGE UPLOAD ===== */
+.img-upload-group { display: flex; flex-direction: column; gap: 6px; }
+.img-upload-group label { font-size: 0.75rem; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; }
+.img-input-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.img-input-row input[type="text"] { flex: 1; min-width: 100px; }
+.img-file-btn {
+  position: relative; overflow: hidden;
+  background: rgba(201,168,76,0.1); border: 1px solid var(--gold-dark);
+  color: var(--gold); padding: 8px 14px; border-radius: 6px;
+  font-size: 0.78rem; cursor: pointer; white-space: nowrap;
+  font-family: var(--font-b); transition: var(--trans);
+}
+.img-file-btn:hover { background: rgba(201,168,76,0.2); }
+.img-file-btn input[type="file"] {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer;
+}
+.img-preview-wrap { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-height: 44px; }
+.img-preview { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-dark); }
+.img-preview-badge { width: 34px; height: 34px; object-fit: contain; border: 1px solid var(--dark3); border-radius: 4px; }
+.img-preview-label { font-size: 0.7rem; color: var(--gray); }
+.img-processing { font-size: 0.72rem; color: var(--gold); animation: blink 0.8s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ===== DEMO SECTION ===== */
+.demo-box {
+  background: rgba(201,168,76,0.05); border: 1px dashed var(--gold-dark);
+  border-radius: 8px; padding: 18px; margin-bottom: 20px;
+}
+.demo-box-title { font-family: var(--font-h); color: var(--gold); font-size: 0.85rem; letter-spacing: 2px; margin-bottom: 10px; }
+.demo-box p { font-size: 0.8rem; color: var(--gray); margin-bottom: 12px; line-height: 1.5; }
+
+/* ===== LOGIN OVERLAY ===== */
+#login-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: var(--black); z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+}
+.login-box {
+  background: var(--dark2); border: 1px solid var(--gold-dark);
+  border-radius: 12px; padding: 44px 40px; max-width: 440px; width: 90%;
+  text-align: center;
+  box-shadow: 0 0 80px rgba(201,168,76,0.1);
+}
+.login-trophy { font-size: 3.2rem; margin-bottom: 16px; }
+.login-title { font-family: var(--font-h); font-size: clamp(1.4rem,4vw,2rem); color: var(--gold); margin-bottom: 6px; letter-spacing: 3px; }
+.login-sub { font-size: 0.8rem; color: var(--gray); margin-bottom: 28px; letter-spacing: 1px; }
+.login-input {
+  width: 100%; background: var(--dark3); border: 1px solid var(--dark3);
+  color: var(--white); padding: 13px 16px; border-radius: 8px;
+  font-family: var(--font-b); font-size: 1rem; outline: none;
+  transition: var(--trans); text-align: center; margin-bottom: 16px;
+}
+.login-input:focus { border-color: var(--gold-dark); background: var(--dark); }
+.login-input::placeholder { color: var(--gray2); }
+.login-btn {
+  width: 100%; background: var(--gold); color: var(--black);
+  border: none; padding: 13px; border-radius: 8px;
+  font-family: var(--font-h); font-size: 1rem; font-weight: 700;
+  cursor: pointer; transition: var(--trans); letter-spacing: 2px;
+}
+.login-btn:hover { background: var(--gold2); }
+.login-note { font-size: 0.72rem; color: var(--gray2); margin-top: 16px; line-height: 1.5; }
+.login-returning { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--dark3); }
+.login-returning-name { font-family: var(--font-h); color: var(--gold); font-size: 0.9rem; margin-bottom: 10px; }
+.login-returning-btn {
+  background: transparent; border: 1px solid var(--gold-dark);
+  color: var(--gold); padding: 9px 24px; border-radius: 20px;
+  font-size: 0.82rem; cursor: pointer; font-family: var(--font-b);
+  transition: var(--trans); margin-right: 8px;
+}
+.login-returning-btn:hover { background: rgba(201,168,76,0.1); }
+.login-change-btn {
+  background: transparent; border: none; color: var(--gray);
+  font-size: 0.75rem; cursor: pointer; text-decoration: underline;
+  font-family: var(--font-b);
+}
+
+/* ===== USERS ADMIN TABLE ===== */
+.users-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.users-table th { background: var(--dark3); color: var(--gold); padding: 10px 14px; text-align: left; font-family: var(--font-h); font-size: 0.73rem; letter-spacing: 1px; }
+.users-table td { padding: 10px 14px; border-bottom: 1px solid var(--dark3); vertical-align: top; }
+.users-table tr:hover td { background: rgba(201,168,76,0.03); }
+.vote-detail-chip {
+  display: inline-block; background: rgba(201,168,76,0.1);
+  border: 1px solid rgba(201,168,76,0.25); border-radius: 4px;
+  padding: 2px 8px; font-size: 0.68rem; color: var(--gold);
+  margin: 2px; white-space: nowrap;
+}
+.vote-detail-chip.pos1 { border-color: var(--gold); background: rgba(201,168,76,0.18); }
+.vote-detail-chip.pos2 { border-color: var(--gray2); background: rgba(160,160,160,0.1); color: #aaa; }
+.vote-detail-chip.pos3 { border-color: #cd7f32; background: rgba(205,127,50,0.1); color: #cd7f32; }
+.user-name-badge {
+  font-family: var(--font-h); font-size: 0.85rem; color: var(--white);
+}
+.user-time { font-size: 0.7rem; color: var(--gray2); margin-top: 3px; }
+.users-search {
+  width: 100%; background: var(--dark2); border: 1px solid var(--dark3);
+  color: var(--white); padding: 10px 14px; border-radius: 8px;
+  font-family: var(--font-b); font-size: 0.88rem; outline: none;
+  transition: var(--trans); margin-bottom: 18px;
+}
+.users-search:focus { border-color: var(--gold-dark); }
+.award-section-header {
+  font-family: var(--font-h); font-size: 0.72rem; color: var(--gold-dark);
+  text-transform: uppercase; letter-spacing: 2px; margin-bottom: 4px;
+}
+
+@media (max-width: 600px) {
+  .topbar { padding: 0 12px; }
+  .topbar-nav button { font-size: 0.68rem; padding: 5px 10px; }
+  .awards-grid { padding: 14px; gap: 14px; }
+  .players-grid { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); }
+  .admin-panel { padding: 16px 12px 80px; }
+  .ceremony-duo { gap: 20px; }
+  .finalists-grid { gap: 10px; }
+  .finalist-card { min-width: 110px; max-width: 130px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="loading-screen">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">CARGANDO CEREMONIA</div>
+  </div>
+</div>
+
+<!-- Ceremony Overlay -->
+<div id="ceremony-overlay">
+  <div class="ceremony-bg"></div>
+  <button class="ceremony-exit" onclick="Ceremony.exit()">✕ Salir</button>
+  <button class="ceremony-skip" id="ceremony-skip-btn" onclick="Ceremony.skipPhase()" style="display:none;">&#8594; Siguiente</button>
+  <div id="ceremony-inner" style="position:relative;z-index:1;width:100%;max-width:900px;padding:20px 20px 80px;text-align:center;"></div>
+  <div id="ceremony-blackout" class="blackout"></div>
+  <!-- Barra admin fija abajo — siempre visible para el admin -->
+  <div id="ceremony-admin-bar">
+    <span class="ceremony-next-label">&#128274; CONTROL ADMIN</span>
+    <button class="ceremony-next-btn" id="ceremony-main-next-btn" onclick="_ceremonyAdminNext()" style="display:none;">&#9654; Siguiente Premio</button>
+    <button class="ceremony-next-btn" id="ceremony-continue-fixed-btn" onclick="_ceremonyContinue()" style="display:none;background:var(--gold-dark);">&#9654; Continuar</button>
+  </div>
+</div>
+
+<!-- Audio player -->
+<audio id="bgMusic" loop></audio>
+<div id="toast"></div>
+
+<!-- Login Overlay -->
+<div id="login-overlay" style="display:none;">
+  <div class="login-box">
+    <div class="login-trophy">&#127942;</div>
+    <div class="login-title">BALLON D&#39;OR</div>
+    <div class="login-sub">CEREMONIA OFICIAL</div>
+    <input class="login-input" type="text" id="login-name-input" placeholder="Escribe tu nombre..." maxlength="40" autocomplete="off">
+    <button class="login-btn" onclick="doLogin()">ENTRAR A LA CEREMONIA</button>
+    <div id="login-returning" class="login-returning" style="display:none;">
+      <div class="login-returning-name" id="login-returning-label"></div>
+      <button class="login-returning-btn" onclick="doLoginReturning()">&#10003; Continuar como este usuario</button>
+      <button class="login-change-btn" onclick="clearReturning()">Cambiar nombre</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================================================
+   FIREBASE CONFIG — REEMPLAZAR CON TUS CREDENCIALES
+=================================================== */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC0mDZApv8UVxAloZJgARMzmi8n_UYXb_4",
+  authDomain: "bdor-7d625.firebaseapp.com",
+  databaseURL: "https://bdor-7d625-default-rtdb.firebaseio.com",
+  projectId: "bdor-7d625",
+  storageBucket: "bdor-7d625.firebasestorage.app",
+  messagingSenderId: "415080919215",
+  appId: "1:415080919215:web:af547ee7b80499ac0ea45a"
+};
+
+/* ===================================================
+   CONSTANTES
+=================================================== */
+var ADMIN_PASS = 'Ale123';
+var COLOMBIA_TZ = 'America/Bogota';
+var DB_ROOT = 'ballondor_app';
+
+/* Orden oficial de la ceremonia (menor a mayor jerarquía) */
+var AWARD_SEQUENCE = ['kopa', 'yashin', 'playmaker', 'best_club', 'best_manager', 'golden_boot', 'the_best', 'ballon_dor'];
+
+var AWARD_CONFIG = {
+  kopa:         { type: 'small',      maxNom: 5,  dataKey: 'nominees' },
+  yashin:       { type: 'small',      maxNom: 5,  dataKey: 'nominees' },
+  playmaker:    { type: 'small',      maxNom: 5,  dataKey: 'nominees' },
+  best_club:    { type: 'small',      maxNom: 5,  dataKey: 'nominees' },
+  best_manager: { type: 'small',      maxNom: 5,  dataKey: 'nominees' },
+  golden_boot:  { type: 'winner_only'                                  },
+  the_best:     { type: 'medium',     maxNom: 10, dataKey: 'nominees' },
+  ballon_dor:   { type: 'full',       maxNom: 30, dataKey: 'players'  }
+};
+
+var AWARD_KEYS = ['kopa', 'yashin', 'playmaker', 'best_club', 'best_manager', 'the_best', 'ballon_dor'];
+var AWARD_LABELS = {
+  ballon_dor:   'Ballon d\'Or',
+  golden_boot:  'Bota de Oro',
+  yashin:       'Trofeo Lev Yashin',
+  kopa:         'Trofeo KOPA',
+  playmaker:    'Trofeo Playmaker',
+  best_club:    'Mejor Club del A\u00f1o',
+  best_manager: 'Mejor DT del A\u00f1o',
+  the_best:     'Trofeo THE BEST'
+};
+var AWARD_ICONS = {
+
+  /* ── Ballon d'Or: balón de fútbol con parches hexagonales sobre base ── */
+  ballon_dor: '<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="50" cy="40" r="32" fill="#c9a84c"/>' +
+    '<path d="M50 10 L58 22 L54 36 L46 36 L42 22Z" fill="#8b6914" opacity=".55"/>' +
+    '<path d="M58 22 L71 28 L70 42 L58 46 L54 36Z" fill="#8b6914" opacity=".45"/>' +
+    '<path d="M42 22 L29 28 L30 42 L42 46 L46 36Z" fill="#8b6914" opacity=".45"/>' +
+    '<path d="M70 42 L64 54 L52 56 L46 46 L58 46Z" fill="#8b6914" opacity=".4"/>' +
+    '<path d="M30 42 L36 54 L48 56 L54 46 L42 46Z" fill="#8b6914" opacity=".4"/>' +
+    '<circle cx="40" cy="28" r="7" fill="#f5d980" opacity=".35"/>' +
+    '<path d="M46 70 L54 70 L52 78 L48 78Z" fill="#c9a84c"/>' +
+    '<rect x="28" y="78" width="44" height="15" rx="5" fill="#c9a84c"/>' +
+    '<rect x="34" y="84" width="32" height="5" rx="2.5" fill="#8b6914" opacity=".4"/>' +
+    '</svg>',
+
+  /* ── Bota de Oro: bota futbolística plana diagonal con tacos y base ── */
+  golden_boot: '<svg viewBox="0 0 110 95" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M15 68 Q13 52 22 38 Q34 18 55 14 Q72 11 82 22 Q93 35 84 50 Q76 62 60 66 L62 70 L15 70Z" fill="#c9a84c"/>' +
+    '<path d="M55 14 Q72 11 82 22 Q93 35 84 50 Q80 58 72 63 Q80 50 76 36 Q70 22 55 14Z" fill="#8b6914" opacity=".35"/>' +
+    '<path d="M33 26 L44 19 L47 25 L36 32Z" fill="#8b6914" opacity=".55"/>' +
+    '<path d="M40 40 L51 33 L54 39 L43 46Z" fill="#8b6914" opacity=".55"/>' +
+    '<path d="M47 53 L58 46 L61 52 L50 59Z" fill="#8b6914" opacity=".55"/>' +
+    '<rect x="10" y="70" width="60" height="14" rx="3" fill="#c9a84c"/>' +
+    '<circle cx="17" cy="72" r="3" fill="#8b6914" opacity=".6"/>' +
+    '<circle cx="26" cy="72" r="3" fill="#8b6914" opacity=".6"/>' +
+    '<circle cx="35" cy="72" r="3" fill="#8b6914" opacity=".6"/>' +
+    '<circle cx="44" cy="72" r="3" fill="#8b6914" opacity=".6"/>' +
+    '<circle cx="53" cy="72" r="3" fill="#8b6914" opacity=".6"/>' +
+    '<rect x="18" y="77" width="34" height="5" rx="2.5" fill="#d4af5a" opacity=".3"/>' +
+    '</svg>',
+
+  /* ── Lev Yashin: guante de portero con dedos abiertos sobre pedestal ── */
+  yashin: '<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">' +
+    '<rect x="14" y="20" width="12" height="36" rx="6" fill="#c9a84c"/>' +
+    '<rect x="28" y="12" width="12" height="42" rx="6" fill="#c9a84c"/>' +
+    '<rect x="42" y="8"  width="12" height="44" rx="6" fill="#c9a84c"/>' +
+    '<rect x="56" y="13" width="12" height="40" rx="6" fill="#c9a84c"/>' +
+    '<path d="M68 40 Q82 34 82 50 Q82 64 70 68 L66 68Z" fill="#c9a84c"/>' +
+    '<rect x="14" y="48" width="58" height="26" rx="5" fill="#c9a84c"/>' +
+    '<rect x="18" y="72" width="50" height="14" rx="3" fill="#6b4f10"/>' +
+    '<rect x="30" y="78" width="26" height="5" rx="2.5" fill="#c9a84c" opacity=".5"/>' +
+    '<circle cx="42" cy="60" r="6" fill="#f5d980" opacity=".45"/>' +
+    '<rect x="20" y="50" width="10" height="3" rx="1.5" fill="#8b6914" opacity=".3"/>' +
+    '<rect x="34" y="50" width="10" height="3" rx="1.5" fill="#8b6914" opacity=".3"/>' +
+    '<rect x="30" y="85" width="40" height="12" rx="3" fill="#8b6914" opacity=".6"/>' +
+    '</svg>',
+
+  /* ── KOPA: estrella de 5 puntas limpia ── */
+  kopa: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+    '<polygon points="50,5 61,35 94,35 68,57 79,88 50,68 21,88 32,57 6,35 39,35" fill="#c9a84c"/>' +
+    '<polygon points="50,20 58,40 80,40 63,53 70,74 50,60 30,74 37,53 20,40 42,40" fill="#f5d980" opacity=".3"/>' +
+    '</svg>',
+
+  /* ── Playmaker: varita mágica con estrella dorada ── */
+  playmaker: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+    '<line x1="78" y1="22" x2="28" y2="82" stroke="#444" stroke-width="10" stroke-linecap="round"/>' +
+    '<line x1="78" y1="22" x2="50" y2="54" stroke="#c9a84c" stroke-width="9" stroke-linecap="round"/>' +
+    '<polygon points="78,4 82,16 95,16 85,24 89,36 78,28 67,36 71,24 61,16 74,16" fill="#c9a84c"/>' +
+    '<polygon points="78,10 81,18 90,18 83,23 86,31 78,26 70,31 73,23 66,18 75,18" fill="#f5d980" opacity=".5"/>' +
+    '<circle cx="63" cy="34" r="2.5" fill="#c9a84c" opacity=".7"/>' +
+    '<circle cx="90" cy="40" r="2"   fill="#c9a84c" opacity=".5"/>' +
+    '<circle cx="58" cy="20" r="1.8" fill="#f5d980" opacity=".6"/>' +
+    '</svg>',
+
+  /* ── Mejor Club: escudo ── */
+  best_club: '<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M50 8 L88 20 L88 55 Q88 85 50 102 Q12 85 12 55 L12 20Z" fill="#c9a84c"/>' +
+    '<path d="M50 18 L78 28 L78 55 Q78 78 50 92 Q22 78 22 55 L22 28Z" fill="#8b6914" opacity=".3"/>' +
+    '</svg>',
+
+  /* ── Mejor DT: silueta con corbata ── */
+  best_manager: '<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="50" cy="28" r="18" fill="#c9a84c"/>' +
+    '<path d="M18 100 Q18 68 50 68 Q82 68 82 100Z" fill="#c9a84c"/>' +
+    '<polygon points="50,62 44,72 47,88 50,96 53,88 56,72" fill="#8b6914" opacity=".5"/>' +
+    '</svg>',
+
+  /* ── The Best: medalla con cinta negra y corona de laurel ── */
+  the_best: '<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M42 5 L50 5 L54 32 L44 32Z" fill="#222"/>' +
+    '<path d="M58 5 L50 5 L46 32 L56 32Z" fill="#333"/>' +
+    '<circle cx="50" cy="74" r="36" fill="#8b6914" opacity=".6"/>' +
+    '<circle cx="50" cy="74" r="30" fill="#c9a84c"/>' +
+    '<path d="M20 74 Q14 58 20 44 Q28 60 24 74Z" fill="#8b6914" opacity=".5"/>' +
+    '<path d="M23 66 Q17 52 24 40 Q30 56 27 68Z" fill="#8b6914" opacity=".4"/>' +
+    '<path d="M80 74 Q86 58 80 44 Q72 60 76 74Z" fill="#8b6914" opacity=".5"/>' +
+    '<path d="M77 66 Q83 52 76 40 Q70 56 73 68Z" fill="#8b6914" opacity=".4"/>' +
+    '<circle cx="50" cy="74" r="20" fill="#8b6914" opacity=".25"/>' +
+    '<polygon points="50,56 53,64 62,64 55,70 58,78 50,73 42,78 45,70 38,64 47,64" fill="#f5d980" opacity=".7"/>' +
+    '<circle cx="40" cy="62" r="5" fill="#f5d980" opacity=".2"/>' +
+    '</svg>'
+};
+
+/* Helper: resize any AWARD_ICONS SVG on the fly */
+function iconSized(award, w, h) {
+  var svg = AWARD_ICONS[award] || '';
+  if (!svg) return '';
+  w = w || 20; h = h || 20;
+  return svg.replace('<svg ', '<svg width="' + w + '" height="' + h + '" ');
+}
+var App = {
+  db: null,
+  data: null,
+  admin: false,
+  voterId: null,
+  voterName: null,
+  view: 'home',
+  viewParams: {},
+  adminTab: 'general',
+  _ignoreSync: false,
+  _toastTimer: null
+};
+
+/* ===================================================
+   CEREMONY ENGINE — TRANSMISIÓN EN VIVO
+   Admin: corre timers + escribe estado a Firebase
+   Viewers: escuchan Firebase y renderizan sin timers propios
+=================================================== */
+var Ceremony = {
+  active:   false,
+  speed:    4500,
+  timer:    null,
+  sequence: [],
+  seqIdx:   0,
+  award:    '',
+  rankings: [],
+  step:     0,
+  phase:    'idle',
+  /* shuffled ids para finalistas (sincronizado con viewers) */
+  _shuffledIds: [],
+
+  /* ——— ADMIN: INICIO ——— */
+  start: function(sequence, speed) {
+    if (!App.admin && !_demoMode) return;
+    this.active   = true;
+    this.speed    = speed || 4500;
+    this.sequence = sequence || AWARD_SEQUENCE;
+    this.seqIdx   = 0;
+    document.getElementById('ceremony-overlay').classList.add('active');
+    addParticles();
+    playMusic();
+    this._broadcastState({ phase: 'starting', seqIdx: 0, award: '', step: 0 });
+    this._startNextAward();
+  },
+
+  /* ——— ADMIN: avanzar al siguiente premio ——— */
+  _startNextAward: function() {
+    var self = this;
+    if (this.seqIdx >= this.sequence.length) {
+      this._broadcastState({ phase: 'end', seqIdx: this.seqIdx, award: '', step: 0 });
+      this._finalEnd();
+      return;
+    }
+    var awardKey = this.sequence[this.seqIdx];
+    this.award   = awardKey;
+    this.step    = 0;
+    this.phase   = 'intro';
+    this._broadcastState({ phase: 'intro', seqIdx: this.seqIdx, award: awardKey, step: 0 });
+    this._showAwardIntro(awardKey, function() {
+      var cfg = AWARD_CONFIG[awardKey] || {};
+      if (cfg.type === 'winner_only') {
+        var gbData = _demoMode
+          ? (DEMO_DATA.golden_boot || null)
+          : deepGet(App.data, 'golden_boot/winner', null);
+        self.rankings = gbData && gbData.name ? [gbData] : [];
+      } else {
+        self.rankings = _demoMode ? _demoBuildRankings(awardKey) : computeResults(awardKey);
+      }
+      if (self.rankings.length === 0) {
+        self.seqIdx++;
+        self._startNextAward();
+        return;
+      }
+      self._broadcastRankings();
+      self._runAward();
+    });
+  },
+
+  /* ——— ADMIN: publicar rankings para viewers ——— */
+  _broadcastRankings: function() {
+    var slim = this.rankings.map(function(r) {
+      return { _id: r._id || '', name: r.name || '', club: r.club || r.country || '', points: r.points || 0, photo: r.photo || '', club_badge: r.club_badge || r.badge || '' };
+    });
+    _liveWrite('rankings', slim);
+  },
+
+  /* ——— ADMIN: escribir estado actual al Firebase ——— */
+  _broadcastState: function(state) {
+    if (_demoMode) return; /* demo es solo local */
+    var s = {
+      active:    true,
+      phase:     state.phase    || this.phase,
+      seqIdx:    state.seqIdx !== undefined ? state.seqIdx : this.seqIdx,
+      award:     state.award    !== undefined ? state.award : this.award,
+      step:      state.step     !== undefined ? state.step  : this.step,
+      ts:        Date.now(),
+      speed:     this.speed,
+      shuffledIds: this._shuffledIds,
+      musicUrl:  deepGet(App.data, 'config/music_url', '')
+    };
+    _liveWrite('state', s);
+  },
+
+  /* ——— TRANSICION intro negra ——— */
+  _showAwardIntro: function(awardKey, cb) {
+    var bo    = document.getElementById('ceremony-blackout');
+    var inner = document.getElementById('ceremony-inner');
+    if (bo) { bo.style.transition = 'opacity 1.2s ease'; bo.classList.add('full'); }
+    setTimeout(function() {
+      if (inner) {
+        inner.innerHTML = '<div id="award-intro" style="opacity:0;transition:opacity 1s ease;text-align:center;">' +
+          '<div style="font-family:var(--font-h);font-size:0.7rem;color:var(--gold-dark);letter-spacing:6px;margin-bottom:20px;">SIGUIENTE PREMIO</div>' +
+          '<div class="ceremony-award-icon" style="margin-bottom:18px;">' + (AWARD_ICONS[awardKey] || '') + '</div>' +
+          '<div style="font-family:var(--font-h);font-size:clamp(2rem,7vw,4.5rem);color:var(--gold);text-shadow:0 0 60px rgba(201,168,76,0.7);letter-spacing:4px;">' +
+          esc(AWARD_LABELS[awardKey] || awardKey) + '</div>' +
+          '</div>';
+        setTimeout(function() { var ai = document.getElementById('award-intro'); if (ai) ai.style.opacity = '1'; }, 50);
+      }
+      setTimeout(function() {
+        if (bo) { bo.style.transition = 'opacity 1.2s ease'; bo.classList.remove('full'); }
+        setTimeout(function() { if (cb) cb(); }, 1300);
+      }, 3000);
+    }, 1300);
+  },
+
+  /* ——— TRANSICION al siguiente ——— */
+  _transitionToNext: function() {
+    var self = this;
+    var bo   = document.getElementById('ceremony-blackout');
+    removeConfetti();
+    if (bo) { bo.style.transition = 'opacity 1.5s ease'; bo.classList.add('full'); }
+    setTimeout(function() {
+      self.seqIdx++;
+      self._startNextAward();
+    }, 2000);
+  },
+
+  _runAward: function() {
+    var cfg = AWARD_CONFIG[this.award] || {};
+    if (cfg.type === 'winner_only') {
+      this.phase = 'winner';
+      this._broadcastState({ phase: 'winner' });
+      renderCeremonyWinner(this.rankings[0], this.award, true, this._transitionToNext.bind(this));
+    } else {
+      this._showPositions();
+    }
+  },
+
+  _showPositions: function() {
+    var total    = this.rankings.length;
+    var topN     = (AWARD_CONFIG[this.award] || {}).type === 'small' ? 3 : 5;
+    var remaining = total - this.step;
+    var ri        = total - 1 - this.step;
+
+    if (ri < 0 || remaining <= topN) {
+      this.phase = 'finalists';
+      this._showFinalists(topN);
+      return;
+    }
+    this.phase = 'players';
+    this._broadcastState({ phase: 'players', step: this.step });
+    var entry  = this.rankings[ri];
+    var pos    = total - this.step;
+    renderCeremonyPlayer(entry, pos, total);
+    var skipBtn = document.getElementById('ceremony-skip-btn');
+    if (skipBtn) skipBtn.style.display = App.admin ? 'block' : 'none';
+    var self = this;
+    this.timer = setTimeout(function() {
+      self.step++;
+      self._showPositions();
+    }, this.speed);
+  },
+
+  _showFinalists: function(topN) {
+    clearTimeout(this.timer);
+    var total  = this.rankings.length;
+    var topArr = this.rankings.slice(0, Math.min(topN, total));
+    var shuffled = topArr.slice();
+    for (var i = shuffled.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = tmp;
+    }
+    /* Guardar orden para viewers */
+    this._shuffledIds = shuffled.map(function(p) { return p._id || ''; });
+    this.phase = 'finalists';
+    this._broadcastState({ phase: 'finalists', step: this.step });
+    var skipBtn = document.getElementById('ceremony-skip-btn');
+    if (skipBtn) skipBtn.style.display = 'none';
+    var self = this;
+    renderCeremonyFinalists(shuffled, this.award, topArr, function() {
+      self._showTop3(topArr);
+    });
+  },
+
+  _showTop3: function(topArr) {
+    var self    = this;
+    var total   = this.rankings.length;
+    var isSmall = (AWARD_CONFIG[this.award] || {}).type === 'small';
+    var showList = isSmall
+      ? (topArr[2] ? [topArr[2]] : [])
+      : [topArr[4], topArr[3], topArr[2]].filter(Boolean);
+    var idx = 0;
+    var showOne = function() {
+      if (idx >= showList.length) {
+        setTimeout(function() { self._showSuspense(topArr); }, 2000);
+        return;
+      }
+      var entry = showList[idx];
+      var pos   = topArr.indexOf(entry) + 1;
+      self.phase = 'top3';
+      self._broadcastState({ phase: 'top3', step: idx });
+      renderCeremonyPlayer(entry, pos, total);
+      idx++;
+      self.timer = setTimeout(showOne, self.speed);
+    };
+    showOne();
+  },
+
+  _showSuspense: function(topArr) {
+    var self = this;
+    var top2 = topArr.slice(0, 2);
+    this.phase = 'suspense';
+    this._broadcastState({ phase: 'suspense' });
+    renderCeremonySuspense(top2, this.award, function() {
+      self.phase = 'winner';
+      self._broadcastState({ phase: 'winner' });
+      renderCeremonyWinner(self.rankings[0], self.award, false, function() {
+        self._transitionToNext();
+      });
+    });
+  },
+
+  _finalEnd: function() {
+    this._broadcastState({ phase: 'end', seqIdx: 999 });
+    var inner = document.getElementById('ceremony-inner');
+    if (inner) {
+      inner.innerHTML = '<div class="ceremony-content visible" style="text-align:center;">' +
+        '<div style="font-size:4rem;margin-bottom:16px;">&#127942;</div>' +
+        '<div style="font-family:var(--font-h);font-size:clamp(1.5rem,5vw,3rem);color:var(--gold);margin-bottom:8px;">FIN DE LA CEREMONIA</div>' +
+        '<div style="font-size:0.85rem;color:var(--gray);">Gracias por ser parte de esta noche.</div>' +
+        '</div>';
+    }
+    addConfetti();
+  },
+
+  skipPhase: function() {
+    if (!App.admin) return;
+    clearTimeout(this.timer);
+    this.step++;
+    this._showPositions();
+  },
+
+  exit: function() {
+    clearTimeout(this.timer);
+    this.active = false;
+    this.phase  = 'idle';
+    _demoMode   = false;
+    if (App.admin) { _liveWrite('state', { active: false, phase: 'idle' }); }
+    document.getElementById('ceremony-overlay').classList.remove('active');
+    var bo = document.getElementById('ceremony-blackout');
+    if (bo) bo.classList.remove('full');
+    stopMusic();
+    removeParticles();
+    removeConfetti();
+  }
+};
+
+/* ===================================================
+   LIVE BROADCAST — Firebase sync para viewers
+=================================================== */
+var _liveRef   = null;
+var _liveState = null; /* ultimo estado recibido del admin */
+
+function _liveWrite(key, value) {
+  if (!App.db) return;
+  App.db.ref(DB_ROOT + '/live/' + key).set(value);
+}
+
+function _liveWriteNull() {
+  if (!App.db) return;
+  App.db.ref(DB_ROOT + '/live').remove();
+}
+
+/* Viewer escucha este nodo */
+function initLiveCeremonyListener() {
+  if (!App.db) return;
+  App.db.ref(DB_ROOT + '/live').on('value', function(snap) {
+    if (App.admin) return; /* admin corre sus propios timers */
+    var live = snap.val();
+    if (!live || !live.state) {
+      /* No hay ceremonia activa */
+      if (Ceremony.active) {
+        Ceremony.active = false;
+        document.getElementById('ceremony-overlay').classList.remove('active');
+        stopMusic();
+      }
+      return;
+    }
+    _liveRenderForViewer(live.state, live.rankings || []);
+  });
+}
+
+/* Viewer: renderizar lo que el admin está mostrando ahora */
+function _liveRenderForViewer(state, rankings) {
+  if (!state || !state.active) return;
+  var overlay = document.getElementById('ceremony-overlay');
+  if (!overlay) return;
+
+  /* Si la ceremonia acabo */
+  if (state.phase === 'end') {
+    if (!Ceremony.active) return;
+    Ceremony.active = false;
+    overlay.classList.remove('active');
+    stopMusic(); removeParticles(); removeConfetti();
+    toast('La ceremonia ha terminado.');
+    return;
+  }
+
+  /* Abrir overlay si no está abierto */
+  if (!overlay.classList.contains('active')) {
+    overlay.classList.add('active');
+    Ceremony.active = true;
+    addParticles();
+    playMusic(state.musicUrl || '');
+  }
+
+  /* Reconstruir rankings localmente para poder renderizar */
+  var localRankings = rankings;
+  if (!localRankings || localRankings.length === 0) {
+    /* Intentar desde App.data */
+    var aw = state.award;
+    if (aw) {
+      if (aw === 'golden_boot') {
+        var gb = deepGet(App.data, 'golden_boot/winner', null);
+        localRankings = gb && gb.name ? [gb] : [];
+      } else {
+        localRankings = computeResults(aw);
+      }
+    }
+  }
+
+  /* Guardar estado actual para no re-renderizar innecesariamente */
+  var prevPhase = _liveState ? _liveState.phase : '';
+  var prevStep  = _liveState ? _liveState.step  : -1;
+  var prevAward = _liveState ? _liveState.award : '';
+  _liveState = state;
+
+  var same = (prevPhase === state.phase && prevStep === state.step && prevAward === state.award);
+  if (same) return; /* nada cambio, no re-renderizar */
+
+  var award    = state.award || '';
+  var phase    = state.phase || '';
+  var step     = state.step  || 0;
+  var total    = localRankings.length;
+  var speed    = state.speed || 4500;
+  var topN     = (AWARD_CONFIG[award] || {}).type === 'small' ? 3 : 5;
+
+  /* Ocultar botones de control al viewer */
+  var skipBtn = document.getElementById('ceremony-skip-btn');
+  if (skipBtn) skipBtn.style.display = 'none';
+
+  if (phase === 'intro') {
+    /* Pantalla de transición */
+    var bo = document.getElementById('ceremony-blackout');
+    if (bo) { bo.style.transition = 'none'; bo.classList.add('full'); }
+    var inner = document.getElementById('ceremony-inner');
+    if (inner) {
+      inner.innerHTML = '<div id="award-intro" style="opacity:1;text-align:center;">' +
+        '<div style="font-family:var(--font-h);font-size:0.7rem;color:var(--gold-dark);letter-spacing:6px;margin-bottom:20px;">SIGUIENTE PREMIO</div>' +
+        '<div class="ceremony-award-icon" style="margin-bottom:18px;">' + (AWARD_ICONS[award] || '') + '</div>' +
+        '<div style="font-family:var(--font-h);font-size:clamp(2rem,7vw,4.5rem);color:var(--gold);text-shadow:0 0 60px rgba(201,168,76,0.7);letter-spacing:4px;">' +
+        esc(AWARD_LABELS[award] || award) + '</div>' +
+        '</div>';
+    }
+
+  } else if (phase === 'players') {
+    var ri = total - 1 - step;
+    if (ri >= 0 && ri < total) {
+      var pos = total - step;
+      renderCeremonyPlayer(localRankings[ri], pos, total);
+    }
+    var bo2 = document.getElementById('ceremony-blackout');
+    if (bo2) { bo2.style.transition = 'opacity 0.8s ease'; bo2.classList.remove('full'); }
+
+  } else if (phase === 'finalists') {
+    var topArr = localRankings.slice(0, Math.min(topN, total));
+    /* Reconstruir orden shuffled desde los IDs guardados */
+    var shuffledIds = state.shuffledIds || [];
+    var shuffled;
+    if (shuffledIds.length > 0) {
+      shuffled = [];
+      shuffledIds.forEach(function(id) {
+        var found = topArr.filter(function(p) { return (p._id || '') === id; })[0];
+        if (found) shuffled.push(found);
+      });
+      /* Agregar los que no tenian ID */
+      topArr.forEach(function(p) { if (shuffled.indexOf(p) === -1) shuffled.push(p); });
+    } else {
+      shuffled = topArr;
+    }
+    renderCeremonyFinalists(shuffled, award, topArr, null /* viewer no tiene callback */);
+    /* Ocultar boton de continuar */
+    setTimeout(function() {
+      var btn = document.getElementById('continue-btn');
+      if (btn) btn.style.display = 'none';
+    }, 100);
+
+  } else if (phase === 'top3') {
+    var topArr3 = localRankings.slice(0, Math.min(topN, total));
+    var isSmall  = (AWARD_CONFIG[award] || {}).type === 'small';
+    var showList = isSmall
+      ? (topArr3[2] ? [topArr3[2]] : [])
+      : [topArr3[4], topArr3[3], topArr3[2]].filter(Boolean);
+    var entry3 = showList[step];
+    if (entry3) {
+      var pos3 = topArr3.indexOf(entry3) + 1;
+      renderCeremonyPlayer(entry3, pos3, total);
+    }
+
+  } else if (phase === 'suspense') {
+    var topArrS = localRankings.slice(0, 2);
+    /* Mostrar la pantalla de suspense inmediatamente sin auto-timer */
+    var inner2 = document.getElementById('ceremony-inner');
+    if (!inner2) return;
+    var p1 = topArrS[0] || {}; var p2 = topArrS[1] || {};
+    var html = '<div class="ceremony-content visible" id="suspense-content">';
+    html += '<div style="font-family:var(--font-h);font-size:0.7rem;color:var(--gold-dark);letter-spacing:6px;margin-bottom:24px;">LOS 2 FINALISTAS</div>';
+    html += '<div class="suspense-screen"><div class="suspense-duo">';
+    html += buildSuspenseCard(p2, 'sc_runner');
+    html += '<div class="suspense-vs shown" id="suspense-vs">VS</div>';
+    html += buildSuspenseCard(p1, 'sc_winner');
+    html += '</div></div></div>';
+    inner2.innerHTML = html;
+    setTimeout(function() { var c1 = document.getElementById('sc_runner'); if (c1) c1.classList.add('shown'); }, 400);
+    setTimeout(function() { var c2 = document.getElementById('sc_winner'); if (c2) c2.classList.add('shown'); }, 1000);
+
+  } else if (phase === 'winner') {
+    var winner = localRankings[0];
+    if (!winner) return;
+    var isSimple = (AWARD_CONFIG[award] || {}).type === 'winner_only';
+    /* Renderizar winner sin botón de siguiente (viewer no controla) */
+    renderCeremonyWinner(winner, award, isSimple, null);
+  }
+}
+
+/* ===================================================
+   UTILITIES
+=================================================== */
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function genId() {
+  return 'id' + Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
+}
+function toast(msg, dur) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(App._toastTimer);
+  App._toastTimer = setTimeout(function() { el.classList.remove('show'); }, dur || 3000);
+}
+function colTime(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString('es-CO', { timeZone: COLOMBIA_TZ, year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  } catch(e) { return iso; }
+}
+function isDeadlinePassed() {
+  if (!App.data || !App.data.config || !App.data.config.deadline) return false;
+  return new Date() > new Date(App.data.config.deadline);
+}
+function isVotingOpen() {
+  if (!App.data || !App.data.config) return false;
+  return App.data.config.voting_open === true && !isDeadlinePassed();
+}
+function playerImg(url, cls, alt) {
+  cls = cls || '';
+  if (url && url.length > 5) {
+    return '<img src="' + esc(url) + '" class="' + cls + '" alt="' + esc(alt||'') + '" onerror="this.style.display=\'none\';this.nextSibling.style.display=\'flex\'">' +
+      '<div class="player-photo-placeholder" style="display:none;">\ud83d\udc64</div>';
+  }
+  return '<div class="player-photo-placeholder">\ud83d\udc64</div>';
+}
+function badgeImg(url, cls) {
+  cls = cls || 'badge-img';
+  if (url && url.length > 5) {
+    return '<img src="' + esc(url) + '" class="' + cls + '" onerror="this.style.display=\'none\'">';
+  }
+  return '<span style="font-size:1.2rem;">\ud83d\udef1</span>';
+}
+function getDefaultData() {
+  return {
+    config: {
+      year: new Date().getFullYear(),
+      voting_open: false,
+      deadline: null,
+      ceremony_triggered: false,
+      music_url: '',
+      ceremony_speed: 4500
+    },
+    ballon_dor:   { players: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    golden_boot:  { winner: null },
+    yashin:       { nominees: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    kopa:         { nominees: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    playmaker:    { nominees: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    best_club:    { nominees: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    best_manager: { nominees: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    the_best:     { nominees: {}, votes: {}, results: null, overrides: {}, winner_highlights: '' },
+    users: {},
+    history: {}
+  };
+}
+function deepGet(obj, path, def) {
+  var keys = path.split('/');
+  var cur = obj;
+  for (var i = 0; i < keys.length; i++) {
+    if (cur === null || cur === undefined || typeof cur !== 'object') return def;
+    cur = cur[keys[i]];
+  }
+  return (cur === undefined || cur === null) ? def : cur;
+}
+function objToArr(obj) {
+  if (!obj) return [];
+  return Object.keys(obj).map(function(k) { var v = obj[k]; v._id = k; return v; });
+}
+
+/* ===================================================
+   FIREBASE & PERSISTENCE
+=================================================== */
+var _fbInited = false;
+function initFirebase() {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    App.db = firebase.database();
+    App.db.ref(DB_ROOT).on('value', function(snap) {
+      if (App._ignoreSync) { App._ignoreSync = false; return; }
+      var val = snap.val();
+      App.data = val || getDefaultData();
+      if (!App.data.config) App.data.config = getDefaultData().config;
+      App.render();
+      checkAutoClose();
+    });
+    /* Listener de transmisión en vivo para viewers */
+    initLiveCeremonyListener();
+    _fbInited = true;
+  } catch(e) {
+    console.warn('Firebase no disponible, usando localStorage:', e);
+    loadLocalData();
+    App.render();
+  }
+}
+function dbSave(path, value, cb) {
+  App._ignoreSync = true;
+  if (App.db) {
+    App.db.ref(DB_ROOT + '/' + path).set(value, function(err) {
+      App._ignoreSync = false;
+      if (err) { toast('Error guardando: ' + err.message); }
+      else { saveLocal(); if (cb) cb(); }
+    });
+  } else {
+    setNestedVal(App.data, path, value);
+    saveLocal();
+    App._ignoreSync = false;
+    if (cb) cb();
+  }
+}
+function dbUpdate(path, updates, cb) {
+  App._ignoreSync = true;
+  if (App.db) {
+    App.db.ref(DB_ROOT + '/' + path).update(updates, function(err) {
+      App._ignoreSync = false;
+      if (err) toast('Error: ' + err.message);
+      else { saveLocal(); if (cb) cb(); }
+    });
+  } else {
+    var base = deepGet(App.data, path.replace(/\//g, '/'), {});
+    Object.keys(updates).forEach(function(k) { base[k] = updates[k]; });
+    setNestedVal(App.data, path, base);
+    saveLocal();
+    App._ignoreSync = false;
+    if (cb) cb();
+  }
+}
+function setNestedVal(obj, path, val) {
+  var keys = path.split('/');
+  var cur = obj;
+  for (var i = 0; i < keys.length - 1; i++) {
+    if (typeof cur[keys[i]] !== 'object' || cur[keys[i]] === null) cur[keys[i]] = {};
+    cur = cur[keys[i]];
+  }
+  cur[keys[keys.length - 1]] = val;
+}
+function saveLocal() {
+  try { localStorage.setItem('bdo_data', JSON.stringify(App.data)); } catch(e) {}
+}
+function loadLocalData() {
+  try {
+    var d = localStorage.getItem('bdo_data');
+    App.data = d ? JSON.parse(d) : getDefaultData();
+  } catch(e) { App.data = getDefaultData(); }
+}
+function checkAutoClose() {
+  if (!App.data || !App.data.config) return;
+  if (App.data.config.voting_open && isDeadlinePassed()) {
+    if (App.admin) toast('\u26a0\ufe0f Votaci\u00f3n cerrada autom\u00e1ticamente por deadline');
+  }
+}
+
+/* ===================================================
+   NAVIGATION
+=================================================== */
+App.go = function(view, params) {
+  if (view === 'admin-login') {
+    var p = prompt('Ingresa la contrase\u00f1a de administrador:');
+    if (p === ADMIN_PASS) {
+      App.admin = true;
+      App.view = 'admin';
+      App.viewParams = {};
+      App.render();
+      console.log('%c\u2714 Acceso de administrador concedido', 'color:#c9a84c;font-size:14px;font-weight:bold;');
+    } else if (p !== null) {
+      console.log('%c\u2718 Contrase\u00f1a incorrecta', 'color:#c0392b;font-size:14px;');
+    }
+    return;
+  }
+  App.view = view;
+  App.viewParams = params || {};
+  App.render();
+  window.scrollTo(0, 0);
+};
+
+App.render = function() {
+  if (!App.data) return;
+  switch(App.view) {
+    case 'home': renderHome(); break;
+    case 'vote': renderVote(); break;
+    case 'admin': if (App.admin) renderAdmin(); else renderHome(); break;
+    case 'history': renderHistory(); break;
+    case 'results': renderResults(); break;
+    default: renderHome();
+  }
+};
+
+/* ===================================================
+   TOPBAR
+=================================================== */
+function renderTopbar(active) {
+  var isOpen = isVotingOpen();
+  var html = '<div class="topbar">';
+  html += '<div class="topbar-logo" onclick="App.go(\'home\')">&#127942; BALLON D&#39;OR</div>';
+  html += '<div class="topbar-nav">';
+  html += '<button class="' + (active === 'home' ? 'active' : '') + '" onclick="App.go(\'home\')">Inicio</button>';
+  html += '<button class="' + (active === 'history' ? 'active' : '') + '" onclick="App.go(\'history\')">Historial</button>';
+  if (App.admin) {
+    html += '<button class="' + (active === 'admin' ? 'active' : '') + '" onclick="App.go(\'admin\')">&#9881; Admin</button>';
+    html += '<span class="topbar-badge">ADMIN</span>';
+  }
+  if (isOpen) html += '<span class="topbar-badge" style="background:rgba(39,174,96,0.15);border-color:#27ae60;color:#27ae60;">&#128994; VOTACI\u00d3N ABIERTA</span>';
+  if (App.voterName) html += '<span class="topbar-badge" style="font-size:0.65rem;">&#128100; ' + esc(App.voterName) + '</span>';
+  html += '</div></div>';
+  return html;
+}
+
+/* ===================================================
+   HOME VIEW
+=================================================== */
+function renderHome() {
+  var cfg = App.data.config || {};
+  var year = cfg.ceremony_year || cfg.year || new Date().getFullYear();
+  var isOpen = isVotingOpen();
+  var deadline = cfg.deadline;
+
+  var html = renderTopbar('home');
+
+  // Hero
+  html += '<div class="hero">';
+  html += '<div class="hero-title">BALLON D&#39;OR</div>';
+  html += '<div class="hero-year">' + esc(year) + '</div>';
+  if (isOpen) {
+    html += '<div class="hero-status open"><span class="pulse"></span> VOTACI\u00d3N EN CURSO</div>';
+  } else {
+    html += '<div class="hero-status closed">VOTACI\u00d3N CERRADA</div>';
+  }
+  if (deadline && isOpen) {
+    html += '<div style="margin-top:20px;">';
+    html += '<div style="font-size:0.75rem;color:var(--gray);letter-spacing:2px;margin-bottom:10px;">CIERRA (HORA COLOMBIA)</div>';
+    html += '<div id="countdown-container"><div class="countdown">' + renderCountdown(deadline) + '</div></div>';
+    html += '</div>';
+    startCountdown(deadline);
+  }
+  html += '</div>';
+
+  // Awards grid
+  html += '<div class="awards-grid">';
+
+  // Ballon d'Or (main)
+  var bdPlayers = App.data.ballon_dor ? App.data.ballon_dor.players || {} : {};
+  var bdVotes = App.data.ballon_dor ? App.data.ballon_dor.votes || {} : {};
+  var bdCount = Object.keys(bdPlayers).length;
+  var userVotedBd = bdVotes[App.voterId] ? true : false;
+  html += '<div class="award-card main-award" onclick="App.go(\'vote\',{award:\'ballon_dor\'})">';
+  if (userVotedBd) html += '<div class="voted-badge">&#10003; VOTADO</div>';
+  html += '<div class="award-card-icon">' + iconSized('ballon_dor', 32, 32) + '</div>';
+  html += '<div class="award-card-name">' + AWARD_LABELS.ballon_dor + '</div>';
+  html += '<div class="award-card-desc">El premio m\u00e1s prestigioso del f\u00fatbol. ' + bdCount + ' candidatos compiten por el gal\u00e1rdón.</div>';
+  html += '<div class="award-card-footer">';
+  html += '<span class="award-card-votes">' + Object.keys(bdVotes).length + ' votos emitidos</span>';
+  html += '<button class="award-card-btn" ' + (!isOpen || userVotedBd ? 'disabled' : '') + ' onclick="event.stopPropagation();App.go(\'vote\',{award:\'ballon_dor\'})">' + (userVotedBd ? 'Ya votaste' : isOpen ? 'Votar' : 'Ver') + '</button>';
+  html += '</div></div>';
+
+  // Golden Boot
+  var gb = App.data.golden_boot || {};
+  html += '<div class="award-card">';
+  html += '<div class="award-card-icon">' + iconSized('golden_boot', 32, 32) + '</div>';
+  html += '<div class="award-card-name">' + AWARD_LABELS.golden_boot + '</div>';
+  html += '<div class="award-card-desc">Elegida por el administrador. El m\u00e1ximo goleador de la temporada recibe este reconocimiento.</div>';
+  html += '<div class="award-card-footer">';
+  if (gb.winner && gb.winner.name) {
+    html += '<span class="award-card-votes">' + esc(gb.winner.name) + '</span>';
+  } else {
+    html += '<span class="award-card-votes">Por anunciar</span>';
+  }
+  html += '</div></div>';
+
+  // Other votable awards
+  var otherAwards = ['yashin', 'kopa', 'playmaker', 'best_club', 'best_manager', 'the_best'];
+  otherAwards.forEach(function(aw) {
+    var awData = App.data[aw] || {};
+    var nominees = awData.nominees || {};
+    var votes = awData.votes || {};
+    var nomCount = Object.keys(nominees).length;
+    var userVoted = votes[App.voterId] ? true : false;
+    html += '<div class="award-card" onclick="App.go(\'vote\',{award:\'' + aw + '\'})">';
+    if (userVoted) html += '<div class="voted-badge">&#10003; VOTADO</div>';
+    html += '<div class="award-card-icon">' + iconSized(aw, 32, 32) + '</div>';
+    html += '<div class="award-card-name">' + AWARD_LABELS[aw] + '</div>';
+    html += '<div class="award-card-desc">' + nomCount + ' candidatos. Vota por tu favorito.</div>';
+    html += '<div class="award-card-footer">';
+    html += '<span class="award-card-votes">' + Object.keys(votes).length + ' votos</span>';
+    html += '<button class="award-card-btn" ' + (!isOpen || userVoted || nomCount === 0 ? 'disabled' : '') + ' onclick="event.stopPropagation();App.go(\'vote\',{award:\'' + aw + '\'})">' + (userVoted ? 'Ya votaste' : isOpen && nomCount > 0 ? 'Votar' : 'Ver') + '</button>';
+    html += '</div></div>';
+  });
+
+  html += '</div>'; // awards-grid
+
+  // If ceremony was triggered, show button
+  if (App.data.config && App.data.config.ceremony_triggered) {
+    html += '<div style="text-align:center;padding:20px;">';
+    html += '<button class="btn-big" onclick="launchCeremony(\'' + esc(App.data.config.ceremony_award || 'ballon_dor') + '\')">';
+    html += '&#127909; Ver Ceremonia</button></div>';
+  }
+
+  document.getElementById('app').innerHTML = html;
+}
+
+function renderCountdown(deadlineIso) {
+  var diff = new Date(deadlineIso) - new Date();
+  if (diff <= 0) return '<span style="color:var(--red)">CERRADA</span>';
+  var d = Math.floor(diff / 86400000);
+  var h = Math.floor((diff % 86400000) / 3600000);
+  var m = Math.floor((diff % 3600000) / 60000);
+  var s = Math.floor((diff % 60000) / 1000);
+  return '<div class="countdown-unit"><div class="countdown-num">' + pad(d) + '</div><div class="countdown-label">D\u00edas</div></div>' +
+    '<div class="countdown-unit"><div class="countdown-num">' + pad(h) + '</div><div class="countdown-label">Horas</div></div>' +
+    '<div class="countdown-unit"><div class="countdown-num">' + pad(m) + '</div><div class="countdown-label">Min</div></div>' +
+    '<div class="countdown-unit"><div class="countdown-num">' + pad(s) + '</div><div class="countdown-label">Seg</div></div>';
+}
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+var _cdInterval = null;
+function startCountdown(iso) {
+  clearInterval(_cdInterval);
+  _cdInterval = setInterval(function() {
+    var c = document.getElementById('countdown-container');
+    if (!c) { clearInterval(_cdInterval); return; }
+    c.querySelector('.countdown').innerHTML = renderCountdown(iso);
+  }, 1000);
+}
+
+/* ===================================================
+   VOTE VIEW
+=================================================== */
+function renderVote() {
+  var award = App.viewParams.award || 'ballon_dor';
+  var label = AWARD_LABELS[award] || award;
+  var icon = AWARD_ICONS[award] || '\ud83c\udfc6';
+  var isOpen = isVotingOpen();
+  var awData = App.data[award] || {};
+  var nominees = award === 'ballon_dor' ? (awData.players || {}) : (awData.nominees || {});
+  var votes = awData.votes || {};
+  var myVote = votes[App.voterId] || null;
+  var alreadyVoted = myVote !== null;
+
+  // Selections state
+  var sel = { '1': null, '2': null, '3': null };
+  if (myVote) { sel['1'] = myVote.choice1 || null; sel['2'] = myVote.choice2 || null; sel['3'] = myVote.choice3 || null; }
+
+  var nomArr = objToArr(nominees);
+
+  var html = renderTopbar('');
+  html += '<div class="vote-header">';
+  html += '<div style="font-size:0.8rem;color:var(--gray);letter-spacing:3px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px;">' + iconSized(award, 16, 16) + ' VOTACI\u00d3N</div>';
+  html += '<h1>' + esc(label) + '</h1>';
+  if (!isOpen) html += '<p style="color:var(--red);">&#128274; La votaci\u00f3n est\u00e1 cerrada.</p>';
+  else if (alreadyVoted) html += '<p style="color:var(--green);">&#10003; Ya has emitido tu voto. ' + (isOpen ? 'Puedes modificarlo.' : '') + '</p>';
+  else html += '<p>Elige hasta 3 candidatos en orden de preferencia.</p>';
+  if (isOpen && !alreadyVoted) {
+    html += '<div class="vote-instructions">';
+    html += '<strong>Sistema de puntos:</strong> Tu 1\u00b0 elecci\u00f3n recibe <strong>5 pts</strong>, tu 2\u00b0 recibe <strong>3 pts</strong>, tu 3\u00b0 recibe <strong>2 pts</strong>.<br>';
+    html += 'Selecciona haciendo clic en los jugadores en orden de preferencia.';
+    html += '</div>';
+  }
+  html += '</div>';
+
+  // Selection bar
+  html += '<div class="vote-selection-bar">';
+  html += renderSlot('1', sel['1'], nominees, isOpen && !alreadyVoted, award);
+  html += renderSlot('2', sel['2'], nominees, isOpen && !alreadyVoted, award);
+  html += renderSlot('3', sel['3'], nominees, isOpen && !alreadyVoted, award);
+  html += '</div>';
+
+  if (nomArr.length === 0) {
+    html += '<div class="empty-state"><div class="icon">&#128274;</div><div>El administrador a\u00fan no ha registrado los candidatos.</div></div>';
+  } else {
+    html += '<div class="players-grid">';
+    nomArr.forEach(function(p) {
+      var pid = p._id;
+      var selRank = '';
+      if (sel['1'] === pid) selRank = '1';
+      else if (sel['2'] === pid) selRank = '2';
+      else if (sel['3'] === pid) selRank = '3';
+      var cardCls = 'player-card' + (selRank ? ' selected-' + selRank : '') + (!isOpen || alreadyVoted ? ' disabled' : '');
+      var onclick = (isOpen && !alreadyVoted) ? 'onPlayerClick(\'' + esc(pid) + '\',\'' + esc(award) + '\')' : '';
+      html += '<div class="' + cardCls + '" onclick="' + onclick + '" id="pcard_' + esc(pid) + '">';
+      if (selRank) html += '<div class="selection-badge badge-' + selRank + '">' + selRank + '\u00ba</div>';
+      if (award === 'ballon_dor') {
+        if (p.photo) {
+          html += '<img class="player-photo" src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" onerror="this.style.display=\'none\'">';
+        } else {
+          html += '<div class="player-photo-placeholder">\ud83d\udc64</div>';
+        }
+        if (p.club_badge) html += '<img class="club-badge-small" src="' + esc(p.club_badge) + '" onerror="this.style.display=\'none\'">';
+      } else {
+        if (p.photo) {
+          html += '<img class="player-photo" src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" onerror="this.style.display=\'none\'">';
+        } else {
+          html += '<div class="player-photo-placeholder" style="font-size:1.8rem;">&#128100;</div>';
+        }
+        if (p.badge) html += '<img class="club-badge-small" src="' + esc(p.badge) + '" onerror="this.style.display=\'none\'">';
+      }
+      /* Stats: aparecen entre la foto y el nombre */
+      var statsHtml = '';
+      if (award === 'ballon_dor') {
+        var parts = [];
+        if (p.goals)   parts.push('<span title="Goles">⚽ ' + p.goals + '</span>');
+        if (p.assists) parts.push('<span title="Asistencias">🅰 ' + p.assists + '</span>');
+        if (p.trophies) parts.push('<span title="Trofeos">🏅 ' + p.trophies + '</span>');
+        if (parts.length) statsHtml = parts.join(' · ');
+      } else {
+        var parts2 = [];
+        if (p.goals)    parts2.push('<span title="Goles">⚽ ' + p.goals + '</span>');
+        if (p.assists)  parts2.push('<span title="Asistencias">🅰 ' + p.assists + '</span>');
+        if (p.trophies) parts2.push('<span title="Trofeos">🏅 ' + p.trophies + '</span>');
+        if (parts2.length) statsHtml = parts2.join(' · ');
+      }
+      if (statsHtml) html += '<div class="player-stats" style="margin-bottom:4px;margin-top:6px;">' + statsHtml + '</div>';
+      html += '<div class="player-name">' + esc(p.name) + '</div>';
+      html += '<div class="player-club">' + esc(p.club || p.country || '') + '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  // Back button
+  html += '<div style="height:80px;"></div>';
+  if (isOpen && !alreadyVoted) {
+    html += '<div class="vote-submit-bar">';
+    html += '<button class="btn-ghost" onclick="App.go(\'home\')">&#8592; Volver</button>';
+    html += '<button class="btn-primary" id="submitVoteBtn" disabled onclick="submitVote(\'' + esc(award) + '\')">Emitir Voto</button>';
+    html += '</div>';
+  } else {
+    html += '<div style="text-align:center;padding:20px;">';
+    html += '<button class="btn-ghost" onclick="App.go(\'home\')">&#8592; Volver al Inicio</button>';
+    html += '</div>';
+  }
+
+  document.getElementById('app').innerHTML = html;
+
+  // Store selections in window for interaction
+  window._voteSelections = sel;
+  window._voteAward = award;
+  updateSubmitBtn();
+}
+
+function renderSlot(rank, pid, nominees, editable, award) {
+  var pts = rank === '1' ? '5pts' : rank === '2' ? '3pts' : '2pts';
+  var name = '';
+  if (pid && nominees[pid]) name = nominees[pid].name || '';
+  var filled = pid && name;
+  var html = '<div class="selection-slot ' + (filled ? 'filled' : '') + '" id="slot_' + rank + '">';
+  html += '<span class="slot-num">' + rank + '\u00ba</span>';
+  html += '<span class="slot-pts">' + pts + '</span>';
+  if (filled) {
+    html += '<span class="slot-name">' + esc(name) + '</span>';
+    if (editable) html += '<span class="slot-x" onclick="clearSlot(\'' + rank + '\',\'' + esc(award) + '\')">&times;</span>';
+  } else {
+    html += '<span class="slot-empty">Sin elecci\u00f3n</span>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function onPlayerClick(pid, award) {
+  var sel = window._voteSelections;
+  // If already selected, deselect
+  if (sel['1'] === pid) { sel['1'] = null; }
+  else if (sel['2'] === pid) { sel['2'] = null; }
+  else if (sel['3'] === pid) { sel['3'] = null; }
+  else {
+    // Assign to first empty slot
+    if (!sel['1']) sel['1'] = pid;
+    else if (!sel['2']) sel['2'] = pid;
+    else if (!sel['3']) sel['3'] = pid;
+    else { toast('Ya seleccionaste 3 jugadores. Quita uno primero.'); return; }
+  }
+  window._voteSelections = sel;
+  refreshVoteCards(award);
+  updateSubmitBtn();
+}
+
+function clearSlot(rank, award) {
+  window._voteSelections[rank] = null;
+  refreshVoteCards(award);
+  updateSubmitBtn();
+}
+
+function refreshVoteCards(award) {
+  var sel = window._voteSelections;
+  var nominees = award === 'ballon_dor' ? deepGet(App.data, 'ballon_dor/players', {}) : deepGet(App.data, award + '/nominees', {});
+  // Update slots
+  for (var r = 1; r <= 3; r++) {
+    var slot = document.getElementById('slot_' + r);
+    if (slot) slot.outerHTML = renderSlot(String(r), sel[String(r)], nominees, true, award);
+  }
+  // Update card classes
+  Object.keys(nominees).forEach(function(pid) {
+    var card = document.getElementById('pcard_' + pid);
+    if (!card) return;
+    var rank = '';
+    if (sel['1'] === pid) rank = '1';
+    else if (sel['2'] === pid) rank = '2';
+    else if (sel['3'] === pid) rank = '3';
+    card.className = 'player-card' + (rank ? ' selected-' + rank : '');
+    var badge = card.querySelector('.selection-badge');
+    if (badge) card.removeChild(badge);
+    if (rank) {
+      var b = document.createElement('div');
+      b.className = 'selection-badge badge-' + rank;
+      b.textContent = rank + '\u00ba';
+      card.insertBefore(b, card.firstChild);
+    }
+  });
+}
+
+function updateSubmitBtn() {
+  var btn = document.getElementById('submitVoteBtn');
+  if (!btn) return;
+  var sel = window._voteSelections;
+  var hasAny = sel['1'] || sel['2'] || sel['3'];
+  btn.disabled = !hasAny;
+}
+
+function submitVote(award) {
+  var sel = window._voteSelections;
+  if (!sel['1'] && !sel['2'] && !sel['3']) { toast('Selecciona al menos un candidato.'); return; }
+  if (!isVotingOpen()) { toast('La votaci\u00f3n est\u00e1 cerrada.'); return; }
+  if (!App.voterName) { toast('Debes iniciar sesi\u00f3n primero.'); return; }
+  var voteData = {
+    choice1: sel['1'] || null,
+    choice2: sel['2'] || null,
+    choice3: sel['3'] || null,
+    voterName: App.voterName,
+    timestamp: Date.now()
+  };
+  dbSave(award + '/votes/' + App.voterId, voteData, function() {
+    /* Actualizar registro del usuario con este voto */
+    var userVoteUpdate = {};
+    userVoteUpdate['votes/' + award] = { choice1: voteData.choice1, choice2: voteData.choice2, choice3: voteData.choice3, timestamp: voteData.timestamp };
+    dbUpdate('users/' + App.voterId, userVoteUpdate, function() {});
+    toast('\u2714 Voto registrado exitosamente');
+    App.go('home');
+  });
+}
+
+/* ===================================================
+   RESULTS VIEW
+=================================================== */
+function renderResults() {
+  var award = App.viewParams.award || 'ballon_dor';
+  var label = AWARD_LABELS[award] || award;
+  var results = computeResults(award);
+
+  var html = renderTopbar('');
+  html += '<div style="max-width:900px;margin:0 auto;padding:30px 20px;">';
+  html += '<div style="font-family:var(--font-h);font-size:1.5rem;color:var(--gold);margin-bottom:20px;">' + esc(label) + ' — Resultados</div>';
+
+  if (results.length === 0) {
+    html += '<div class="empty-state"><div>No hay candidatos o votos registrados.</div></div>';
+  } else {
+    html += '<table class="results-table"><thead><tr><th>Pos.</th><th>Foto</th><th>Nombre</th><th>Club</th><th>Puntos</th></tr></thead><tbody>';
+    results.forEach(function(entry, idx) {
+      var cls = idx === 0 ? 'gold-row' : '';
+      html += '<tr class="' + cls + '">';
+      html += '<td class="rank">' + (idx + 1) + '\u00ba</td>';
+      var photo = entry.photo || '';
+      if (photo) html += '<td><img src="' + esc(photo) + '" onerror="this.style.display=\'none\'"></td>';
+      else html += '<td style="font-size:1.2rem;">\ud83d\udc64</td>';
+      html += '<td>' + esc(entry.name) + '</td>';
+      html += '<td>' + esc(entry.club || entry.country || '') + '</td>';
+      html += '<td><strong style="color:var(--gold);">' + entry.points + '</strong></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  html += '<div style="margin-top:24px;"><button class="btn-ghost" onclick="App.go(\'home\')">&#8592; Volver</button></div>';
+  html += '</div>';
+  document.getElementById('app').innerHTML = html;
+}
+
+/* ===================================================
+   COMPUTE RESULTS
+=================================================== */
+function computeResults(award) {
+  var awData = App.data[award] || {};
+  var nominees = award === 'ballon_dor' ? (awData.players || {}) : (awData.nominees || {});
+  var votes = awData.votes || {};
+  var overrides = awData.overrides || {};
+
+  var points = {};
+  Object.keys(nominees).forEach(function(pid) { points[pid] = 0; });
+
+  Object.keys(votes).forEach(function(vid) {
+    var v = votes[vid];
+    if (v.choice1 && points[v.choice1] !== undefined) points[v.choice1] += 5;
+    if (v.choice2 && points[v.choice2] !== undefined) points[v.choice2] += 3;
+    if (v.choice3 && points[v.choice3] !== undefined) points[v.choice3] += 2;
+  });
+
+  var arr = Object.keys(nominees).map(function(pid) {
+    var p = nominees[pid];
+    return { _id: pid, name: p.name, club: p.club || p.country || '', photo: p.photo || '', club_badge: p.club_badge || p.badge || '', points: points[pid] || 0 };
+  });
+
+  // Sort by points desc
+  arr.sort(function(a, b) { return b.points - a.points; });
+
+  // Apply overrides for 0-point players only
+  var withPts = arr.filter(function(p) { return p.points > 0; });
+  var zeroPts = arr.filter(function(p) { return p.points === 0; });
+
+  // Apply override order for zero-point players
+  if (Object.keys(overrides).length > 0 && zeroPts.length > 0) {
+    zeroPts.sort(function(a, b) {
+      var oa = overrides[a._id] !== undefined ? overrides[a._id] : 999;
+      var ob = overrides[b._id] !== undefined ? overrides[b._id] : 999;
+      return oa - ob;
+    });
+  }
+
+  return withPts.concat(zeroPts);
+}
+
+/* ===================================================
+   HISTORY VIEW
+=================================================== */
+function renderHistory() {
+  var history = App.data.history || {};
+  var years = Object.keys(history).sort(function(a, b) { return b - a; });
+
+  var html = renderTopbar('history');
+  html += '<div style="text-align:center;padding:50px 20px 20px;">';
+  html += '<div style="font-family:var(--font-h);font-size:2rem;color:var(--gold);margin-bottom:6px;">HISTORIAL</div>';
+  html += '<div style="font-size:0.75rem;color:var(--gray);letter-spacing:4px;">PALMAR\u00c9S OFICIAL</div>';
+  html += '</div>';
+
+  if (years.length === 0) {
+    html += '<div class="history-empty"><div class="icon">\ud83d\udcdc</div><div>A\u00fan no hay ediciones archivadas.</div></div>';
+  } else {
+    html += '<div class="history-grid">';
+    years.forEach(function(yr) {
+      var rec = history[yr] || {};
+      html += '<div class="history-card">';
+      html += '<div class="history-year">' + esc(yr) + '</div>';
+      html += '<div class="history-winners">';
+      var awards = ['ballon_dor', 'the_best', 'golden_boot', 'yashin', 'kopa', 'playmaker', 'best_club', 'best_manager'];
+      awards.forEach(function(aw) {
+        var w = rec[aw] || {};
+        if (w.winner) {
+          html += '<div class="hw-row">';
+          html += '<span class="hw-icon">' + iconSized(aw, 14, 14) + '</span>';
+          html += '<span class="hw-award">' + esc(AWARD_LABELS[aw]) + '</span>';
+          html += '<span class="hw-winner">' + esc(w.winner) + '</span>';
+          html += '</div>';
+        }
+      });
+      html += '</div></div>';
+    });
+    html += '</div>';
+  }
+  document.getElementById('app').innerHTML = html;
+}
+
+/* ===================================================
+   ADMIN VIEW
+=================================================== */
+function renderAdmin() {
+  var tab = App.adminTab || 'general';
+  var cfg = App.data.config || {};
+  var html = renderTopbar('admin');
+
+  html += '<div class="admin-bar">';
+  html += '<span class="admin-label">&#128274; PANEL ADMIN</span>';
+  html += '<div class="admin-tabs">';
+  var tabs = [
+    ['general',      '&#9881; General'],
+    ['ballon',       '&#127942; Ballon d\'Or'],
+    ['golden_boot',  '&#128094; Bota Oro'],
+    ['yashin',       '&#129336; Yashin'],
+    ['kopa',         '&#11088; KOPA'],
+    ['playmaker',    '&#127925; Playmaker'],
+    ['best_club',    '&#127941; Mejor Club'],
+    ['best_manager', '&#128084; Mejor DT'],
+    ['the_best',     '&#127775; THE BEST'],
+    ['voting',       '&#128683; Votaci\u00f3n'],
+    ['users',        '&#128100; Usuarios'],
+    ['ceremony',     '&#127909; Ceremonia'],
+    ['history_mgr',  '&#128220; Archivo']
+  ];
+  tabs.forEach(function(t) {
+    html += '<button class="admin-tab ' + (tab === t[0] ? 'active' : '') + '" onclick="setAdminTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  });
+  html += '</div>';
+  html += '<button class="admin-logout" onclick="adminLogout()">&#128275; Salir</button>';
+  html += '</div>';
+  html += '<div class="admin-panel">';
+
+  if (tab === 'general')      html += renderAdminGeneral();
+  else if (tab === 'ballon')       html += renderAdminBallonDor();
+  else if (tab === 'golden_boot')  html += renderAdminGoldenBoot();
+  else if (tab === 'yashin')       html += renderAdminNominees('yashin');
+  else if (tab === 'kopa')         html += renderAdminNominees('kopa');
+  else if (tab === 'playmaker')    html += renderAdminNominees('playmaker');
+  else if (tab === 'best_club')    html += renderAdminNominees('best_club');
+  else if (tab === 'best_manager') html += renderAdminNominees('best_manager');
+  else if (tab === 'the_best')     html += renderAdminNominees('the_best');
+  else if (tab === 'voting')       html += renderAdminVoting();
+  else if (tab === 'users')        html += renderAdminUsers();
+  else if (tab === 'ceremony')     html += renderAdminCeremony();
+  else if (tab === 'history_mgr')  html += renderAdminHistory();
+
+  html += '</div>';
+  document.getElementById('app').innerHTML = html;
+}
+
+function setAdminTab(tab) { App.adminTab = tab; renderAdmin(); }
+function adminLogout() { App.admin = false; App.view = 'home'; App.render(); toast('Sesi\u00f3n de admin cerrada.'); }
+
+/* --- GENERAL TAB --- */
+function renderAdminGeneral() {
+  var cfg = App.data.config || {};
+  var html = '<div class="admin-section-title">&#9881; Configuraci\u00f3n General</div>';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>A\u00f1o de la Edici\u00f3n</label>';
+  html += '<input type="number" id="cfg_year" value="' + esc(cfg.year || new Date().getFullYear()) + '" min="2000" max="2100"></div>';
+  html += '</div>';
+
+  html += '<div style="margin:20px 0;">';
+  html += '<button class="btn-sm" onclick="saveGeneralConfig()">&#128190; Guardar Configuraci\u00f3n</button>';
+  html += '</div>';
+
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#127925; M\u00fasica de Ceremonia</div>';
+  html += '<div class="info-box">La m\u00fasica sonar\u00e1 autom\u00e1ticamente durante la ceremonia. Pega una URL directa de archivo MP3 accesible en internet.</div>';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>URL del Audio (MP3, etc.)</label>';
+  html += '<input type="text" id="cfg_music" value="' + esc(cfg.music_url || '') + '" placeholder="https://...music.mp3"></div>';
+  html += '</div>';
+  html += '<button class="btn-sm" onclick="saveMusicConfig()">&#128190; Guardar M\u00fasica</button>';
+
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#9201; Velocidad de la Ceremonia</div>';
+  html += '<div class="info-box">Cuántos segundos se muestra cada jugador en pantalla durante la ceremonia.</div>';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>Tiempo por jugador</label>';
+  html += '<select id="cfg_speed">';
+  var speedOptions = [
+    [2000, 'Muy r\u00e1pido — 2 segundos'],
+    [3000, 'R\u00e1pido — 3 segundos'],
+    [4000, 'Normal — 4 segundos'],
+    [4500, 'Normal+ — 4.5 segundos (por defecto)'],
+    [5000, 'Lento — 5 segundos'],
+    [6000, 'Muy lento — 6 segundos'],
+    [8000, 'Dram\u00e1tico — 8 segundos'],
+    [10000, 'Maxi suspenso — 10 segundos']
+  ];
+  var curSpeed = cfg.ceremony_speed || 4500;
+  speedOptions.forEach(function(opt) {
+    html += '<option value="' + opt[0] + '"' + (curSpeed === opt[0] ? ' selected' : '') + '>' + opt[1] + '</option>';
+  });
+  html += '</select></div>';
+  html += '</div>';
+  html += '<div style="margin-top:12px;">';
+  html += '<button class="btn-big" onclick="saveSpeedConfig()">&#128190; Guardar Velocidad</button>';
+  html += '</div>';
+
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#128202; Estad\u00edsticas Actuales</div>';
+  html += '<div class="admin-grid">';
+  var bdPlayers = Object.keys(deepGet(App.data, 'ballon_dor/players', {})).length;
+  var bdVotes = Object.keys(deepGet(App.data, 'ballon_dor/votes', {})).length;
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:16px;">';
+  html += '<div style="font-size:2rem;color:var(--gold);font-family:var(--font-h);">' + bdPlayers + '</div>';
+  html += '<div style="font-size:0.75rem;color:var(--gray);">JUGADORES BALLON D\'OR</div></div>';
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:16px;">';
+  html += '<div style="font-size:2rem;color:var(--gold);font-family:var(--font-h);">' + bdVotes + '</div>';
+  html += '<div style="font-size:0.75rem;color:var(--gray);">VOTOS TOTALES (B.D\'OR)</div></div>';
+  html += '</div>';
+  return html;
+}
+
+function saveGeneralConfig() {
+  var year = parseInt(document.getElementById('cfg_year').value) || new Date().getFullYear();
+  if (!App.data.config) App.data.config = {};
+  App.data.config.year = year;
+  dbUpdate('config', { year: year }, function() { toast('\u2714 A\u00f1o guardado'); renderAdmin(); });
+}
+function saveMusicConfig() {
+  var url = document.getElementById('cfg_music').value.trim();
+  if (!App.data.config) App.data.config = {};
+  App.data.config.music_url = url;
+  dbUpdate('config', { music_url: url }, function() {
+    toast('\u2714 M\u00fasica guardada');
+    if (url) { document.getElementById('bgMusic').src = url; }
+  });
+}
+function saveSpeedConfig() {
+  var speed = parseInt(document.getElementById('cfg_speed').value) || 4500;
+  if (!App.data.config) App.data.config = {};
+  App.data.config.ceremony_speed = speed;
+  dbUpdate('config', { ceremony_speed: speed }, function() {
+    toast('\u2714 Velocidad guardada: ' + (speed / 1000) + ' segundos por jugador');
+  });
+}
+
+/* --- BALLON D'OR PLAYERS TAB --- */
+function renderAdminBallonDor() {
+  var players = App.data.ballon_dor ? App.data.ballon_dor.players || {} : {};
+  var arr = objToArr(players);
+  var count = arr.length;
+
+  var html = '<div class="admin-section-title">&#127942; Jugadores Ballon d\'Or <span style="font-size:0.8rem;color:var(--gray);font-family:var(--font-b);">' + count + '/30</span></div>';
+  html += '<div class="info-box"><strong>Registra hasta 30 jugadores.</strong> Cada jugador debe tener nombre y club. Las URLs de foto y escudo son opcionales pero mejoran la presentaci\u00f3n.</div>';
+
+  // Add player form
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:20px;margin-bottom:20px;">';
+  html += '<div style="font-size:0.85rem;color:var(--gold);margin-bottom:14px;font-family:var(--font-h);">+ Agregar Jugador</div>';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>Nombre *</label><input type="text" id="np_name" placeholder="Ej: Erling Haaland"></div>';
+  html += '<div class="admin-field"><label>Club *</label><input type="text" id="np_club" placeholder="Ej: Manchester City"></div>';
+  html += '<div class="admin-field"><label>Goles</label><input type="number" id="np_goals" placeholder="0" min="0"></div>';
+  html += '<div class="admin-field"><label>Asistencias</label><input type="number" id="np_assists" placeholder="0" min="0"></div>';
+  html += '</div>';
+  html += '<div class="admin-grid" style="margin-top:12px;">';
+  html += '<div>' + renderImgInput('Foto del Jugador (URL o JPG/PNG)', 'np_photo', 'np_photo_file', 'np_photo_prev', '') + '</div>';
+  html += '<div>' + renderBadgeInput('Escudo del Club (URL o JPG/PNG)', 'np_badge', 'np_badge_file', 'np_badge_prev', '') + '</div>';
+  html += '</div>';
+  html += '<div class="admin-field" style="margin-top:10px;"><label>Descripci\u00f3n / Palmar\u00e9s</label><textarea id="np_desc" placeholder="Trofeos, logros, temporada..."></textarea></div>';
+  if (count < 30) {
+    html += '<button class="btn-sm" style="margin-top:12px;" onclick="addPlayer()">&#43; Agregar Jugador</button>';
+  } else {
+    html += '<div style="color:var(--red);font-size:0.8rem;margin-top:10px;">M\u00e1ximo de 30 jugadores alcanzado.</div>';
+  }
+  html += '</div>';
+
+  // Players table
+  if (arr.length > 0) {
+    html += '<table class="players-table"><thead><tr><th>#</th><th>Foto</th><th>Nombre</th><th>Club</th><th>Goles</th><th>Asist.</th><th>Acciones</th></tr></thead><tbody>';
+    arr.forEach(function(p, idx) {
+      html += '<tr>';
+      html += '<td>' + (idx + 1) + '</td>';
+      if (p.photo) html += '<td><img src="' + esc(p.photo) + '" onerror="this.src=\'\'"></td>';
+      else html += '<td style="font-size:1.2rem;">\ud83d\udc64</td>';
+      html += '<td><strong>' + esc(p.name) + '</strong>' + (p.desc ? '<br><span style="font-size:0.7rem;color:var(--gray);">' + esc(p.desc.substr(0, 40)) + '...</span>' : '') + '</td>';
+      html += '<td>' + esc(p.club) + ' ' + (p.club_badge ? '<img src="' + esc(p.club_badge) + '" class="badge-img" onerror="this.style.display=\'none\'">' : '') + '</td>';
+      html += '<td>' + (p.goals || 0) + '</td>';
+      html += '<td>' + (p.assists || 0) + '</td>';
+      html += '<td><button class="btn-sm btn-danger" onclick="deletePlayer(\'' + esc(p._id) + '\')">&#10006;</button></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+  } else {
+    html += '<div class="empty-state"><div class="icon">&#128100;</div><div>No hay jugadores registrados aún.</div></div>';
+  }
+  return html;
+}
+
+function addPlayer() {
+  var name = (document.getElementById('np_name').value || '').trim();
+  var club = (document.getElementById('np_club').value || '').trim();
+  if (!name || !club) { toast('Nombre y club son obligatorios.'); return; }
+  var players = deepGet(App.data, 'ballon_dor/players', {});
+  if (Object.keys(players).length >= 30) { toast('M\u00e1ximo 30 jugadores.'); return; }
+  var id = genId();
+  var player = {
+    name: name,
+    club: club,
+    goals: parseInt(document.getElementById('np_goals').value) || 0,
+    assists: parseInt(document.getElementById('np_assists').value) || 0,
+    photo: (document.getElementById('np_photo').value || '').trim(),
+    club_badge: (document.getElementById('np_badge').value || '').trim(),
+    desc: (document.getElementById('np_desc').value || '').trim()
+  };
+  dbSave('ballon_dor/players/' + id, player, function() {
+    toast('&#10003; Jugador agregado: ' + player.name);
+    setAdminTab('ballon');
+  });
+}
+
+function deletePlayer(pid) {
+  if (!confirm('¿Eliminar este jugador?')) return;
+  if (App.db) {
+    App.db.ref(DB_ROOT + '/ballon_dor/players/' + pid).remove(function() {
+      toast('Jugador eliminado');
+      setAdminTab('ballon');
+    });
+  } else {
+    delete App.data.ballon_dor.players[pid];
+    saveLocal();
+    setAdminTab('ballon');
+  }
+}
+
+/* --- GOLDEN BOOT TAB --- */
+function renderAdminGoldenBoot() {
+  var gb = App.data.golden_boot || {};
+  var winner = gb.winner || {};
+  var html = '<div class="admin-section-title">&#128094; Bota de Oro</div>';
+  html += '<div class="info-box">El administrador elige directamente al ganador de la Bota de Oro. No hay votaci\u00f3n p\u00fablica.</div>';
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:20px;margin-bottom:20px;">';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>Nombre del Ganador</label><input type="text" id="gb_name" value="' + esc(winner.name || '') + '"></div>';
+  html += '<div class="admin-field"><label>Club</label><input type="text" id="gb_club" value="' + esc(winner.club || '') + '"></div>';
+  html += '<div class="admin-field"><label>Goles</label><input type="number" id="gb_goals" value="' + esc(winner.goals || '') + '" min="0"></div>';
+  html += '<div class="admin-field"><label>URL Highlights (YouTube o Video)</label><input type="text" id="gb_highlights" value="' + esc(winner.highlights || '') + '"></div>';
+  html += '</div>';
+  html += '<div class="admin-grid" style="margin-top:12px;">';
+  html += '<div>' + renderImgInput('Foto del Ganador (URL o JPG/PNG)', 'gb_photo', 'gb_photo_file', 'gb_photo_prev', winner.photo || '') + '</div>';
+  html += '<div>' + renderBadgeInput('Escudo del Club (URL o JPG/PNG)', 'gb_badge', 'gb_badge_file', 'gb_badge_prev', winner.club_badge || '') + '</div>';
+  html += '</div>';
+  html += '<button class="btn-sm" style="margin-top:12px;" onclick="saveGoldenBoot()">&#128190; Guardar Ganador Bota de Oro</button>';
+  html += '</div>';
+  if (winner.name) {
+    html += '<div style="background:rgba(201,168,76,0.06);border:1px solid rgba(201,168,76,0.3);border-radius:8px;padding:20px;">';
+    html += '<div style="font-family:var(--font-h);color:var(--gold);margin-bottom:10px;">Ganador Actual</div>';
+    if (winner.photo) html += '<img src="' + esc(winner.photo) + '" style="width:80px;height:80px;border-radius:50%;border:2px solid var(--gold);margin-bottom:10px;display:block;" onerror="this.style.display=\'none\'">';
+    html += '<div style="font-size:1.2rem;font-family:var(--font-h);">' + esc(winner.name) + '</div>';
+    html += '<div style="color:var(--gold);font-size:0.85rem;">' + esc(winner.club) + ' &bull; ' + esc(winner.goals) + ' goles</div>';
+    html += '</div>';
+  }
+  return html;
+}
+
+function saveGoldenBoot() {
+  var data = {
+    name: document.getElementById('gb_name').value.trim(),
+    club: document.getElementById('gb_club').value.trim(),
+    goals: parseInt(document.getElementById('gb_goals').value) || 0,
+    photo: document.getElementById('gb_photo').value.trim(),
+    club_badge: document.getElementById('gb_badge').value.trim(),
+    highlights: document.getElementById('gb_highlights').value.trim()
+  };
+  if (!data.name) { toast('El nombre es obligatorio.'); return; }
+  dbSave('golden_boot/winner', data, function() { toast('&#10003; Bota de Oro guardada'); setAdminTab('golden_boot'); });
+}
+
+/* --- NOMINEES TAB (all votable awards except ballon_dor) --- */
+function renderAdminNominees(award) {
+  var label = AWARD_LABELS[award] || award;
+  var icon = AWARD_ICONS[award] || '';
+  var cfg = AWARD_CONFIG[award] || {};
+  var maxNom = cfg.maxNom || 5;
+  var awData = App.data[award] || {};
+  var nominees = awData.nominees || {};
+  var arr = objToArr(nominees);
+  var isClub = award === 'best_club';
+  var isManager = award === 'best_manager';
+  var currHighlights = awData.winner_highlights || '';
+
+  var html = '<div class="admin-section-title">' + iconSized(award, 18, 18) + ' ' + esc(label) + ' — Candidatos</div>';
+  html += '<div class="info-box">Registra hasta <strong>' + maxNom + '</strong> candidatos. Sistema de puntos: 5-3-2. </div>';
+
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:20px;margin-bottom:20px;">';
+  html += '<div style="font-size:0.85rem;color:var(--gold);margin-bottom:14px;font-family:var(--font-h);">+ Agregar Candidato</div>';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>' + (isClub ? 'Nombre del Club' : isManager ? 'Nombre del DT' : 'Nombre del Jugador') + ' *</label>';
+  html += '<input type="text" id="nom_name" placeholder="Nombre..."></div>';
+  html += '<div class="admin-field"><label>' + (isClub ? 'Pa\u00eds / Liga' : 'Club / Pa\u00eds') + '</label>';
+  html += '<input type="text" id="nom_club" placeholder="' + (isClub ? 'Ej: Premier League' : 'Ej: Real Madrid') + '"></div>';
+  if (!isClub && !isManager) {
+    html += '<div class="admin-field"><label>Posici\u00f3n</label><input type="text" id="nom_pos" placeholder="Ej: Portero, Mediocampista..."></div>';
+  }
+  /* Estadísticas según tipo de candidato */
+  if (isClub || isManager) {
+    /* Club / DT: solo trofeos */
+    html += '<div class="admin-field"><label>Trofeos ganados</label><input type="number" id="nom_trophies" min="0" placeholder="0"></div>';
+  } else {
+    /* Jugadores: goles, asistencias, trofeos */
+    html += '<div class="admin-field"><label>Goles</label><input type="number" id="nom_goals" min="0" placeholder="0"></div>';
+    html += '<div class="admin-field"><label>Asistencias</label><input type="number" id="nom_assists" min="0" placeholder="0"></div>';
+    html += '<div class="admin-field"><label>Trofeos</label><input type="number" id="nom_trophies" min="0" placeholder="0"></div>';
+  }
+  html += '</div>';
+  html += '<div class="admin-grid" style="margin-top:12px;">';
+  html += '<div>' + renderImgInput('Foto / Logo (URL o JPG/PNG)', 'nom_photo', 'nom_photo_file', 'nom_photo_prev', '') + '</div>';
+  html += '<div>' + renderBadgeInput('Escudo / Imagen 2 (URL o JPG/PNG)', 'nom_badge', 'nom_badge_file', 'nom_badge_prev', '') + '</div>';
+  html += '</div>';
+  if (arr.length < maxNom) {
+    html += '<button class="btn-sm" style="margin-top:10px;" onclick="addNominee(\'' + award + '\')">&#43; Agregar</button>';
+  } else {
+    html += '<div style="color:var(--red);font-size:0.8rem;margin-top:10px;">M\u00e1ximo ' + maxNom + ' candidatos.</div>';
+  }
+  html += '</div>';
+
+  if (arr.length > 0) {
+    html += '<table class="players-table"><thead><tr><th>#</th><th>Foto</th><th>Nombre</th><th>Club/Liga</th><th></th></tr></thead><tbody>';
+    arr.forEach(function(n, idx) {
+      html += '<tr>';
+      html += '<td>' + (idx + 1) + '</td>';
+      if (n.photo) html += '<td><img src="' + esc(n.photo) + '" onerror="this.src=\'\'"></td>';
+      else html += '<td>' + iconSized(award, 24, 24) + '</td>';
+      html += '<td>' + esc(n.name) + '</td>';
+      html += '<td>' + esc(n.club || n.country || '') + '</td>';
+      html += '<td><button class="btn-sm btn-danger" onclick="deleteNominee(\'' + award + '\',\'' + esc(n._id) + '\')">&#10006;</button></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    html += '<div style="margin-top:14px;"><button class="btn-sm btn-danger" onclick="clearVotes(\'' + award + '\')">&#128465; Borrar todos los votos</button></div>';
+
+    if (Object.keys(awData.votes || {}).length > 0) {
+      var results = computeResults(award);
+      html += '<div class="section-divider"></div>';
+      html += '<div style="font-family:var(--font-h);color:var(--gold);margin-bottom:10px;">Resultados Actuales</div>';
+      html += '<table class="results-table"><thead><tr><th>Pos.</th><th>Nombre</th><th>Puntos</th></tr></thead><tbody>';
+      results.forEach(function(r, idx) {
+        html += '<tr' + (idx===0?' class="gold-row"':'') + '><td class="rank">' + (idx+1) + '\u00ba</td><td>' + esc(r.name) + '</td><td><strong style="color:var(--gold);">' + r.points + '</strong></td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+  }
+
+  /* Highlights del ganador */
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#127909; Highlights del Ganador</div>';
+  html += '<div class="info-box">URL de YouTube o video MP4 para los highlights del ganador de <strong>' + esc(label) + '</strong>.</div>';
+  html += '<div class="admin-field"><label>URL Highlights</label>';
+  html += '<input type="text" id="hl_url_' + award + '" value="' + esc(currHighlights) + '" placeholder="https://youtube.com/watch?v=... o https://.../video.mp4"></div>';
+  html += '<button class="btn-sm" style="margin-top:10px;" onclick="saveAwardHighlights(\'' + award + '\')">&#128190; Guardar Highlights</button>';
+
+  return html;
+}
+
+function addNominee(award) {
+  var name = (document.getElementById('nom_name').value || '').trim();
+  var club = (document.getElementById('nom_club').value || '').trim();
+  if (!name) { toast('El nombre es obligatorio.'); return; }
+  var maxNom = (AWARD_CONFIG[award] || {}).maxNom || 5;
+  var nominees = deepGet(App.data, award + '/nominees', {});
+  if (Object.keys(nominees).length >= maxNom) { toast('M\u00e1ximo ' + maxNom + ' candidatos.'); return; }
+  var id = genId();
+  var isClub    = award === 'best_club';
+  var isManager = award === 'best_manager';
+  var data = {
+    name:  name,
+    club:  club,
+    photo: (document.getElementById('nom_photo').value || '').trim(),
+    badge: (document.getElementById('nom_badge').value || '').trim()
+  };
+  var posEl     = document.getElementById('nom_pos');
+  var goalsEl   = document.getElementById('nom_goals');
+  var assistsEl = document.getElementById('nom_assists');
+  var trophiesEl = document.getElementById('nom_trophies');
+  if (posEl)      data.position = posEl.value.trim();
+  if (goalsEl)    data.goals    = parseInt(goalsEl.value)   || 0;
+  if (assistsEl)  data.assists  = parseInt(assistsEl.value) || 0;
+  if (trophiesEl) data.trophies = parseInt(trophiesEl.value)|| 0;
+  dbSave(award + '/nominees/' + id, data, function() { toast('\u2714 Candidato agregado'); setAdminTab(award); });
+}
+
+function deleteNominee(award, id) {
+  if (!confirm('\u00bfEliminar este candidato?')) return;
+  if (App.db) {
+    App.db.ref(DB_ROOT + '/' + award + '/nominees/' + id).remove(function() { toast('Eliminado'); setAdminTab(award); });
+  } else {
+    if (App.data[award] && App.data[award].nominees) delete App.data[award].nominees[id];
+    saveLocal(); setAdminTab(award);
+  }
+}
+
+function clearVotes(award) {
+  if (!confirm('\u00bfBorrar TODOS los votos de ' + AWARD_LABELS[award] + '?')) return;
+  dbSave(award + '/votes', {}, function() { toast('Votos borrados'); setAdminTab(award); });
+}
+
+/* --- USERS TAB --- */
+function renderAdminUsers() {
+  var users = App.data.users || {};
+  var userArr = objToArr(users).sort(function(a, b) { return (b.lastSeen || 0) - (a.lastSeen || 0); });
+  var allAwards = ['ballon_dor', 'the_best', 'yashin', 'kopa', 'playmaker', 'best_club', 'best_manager'];
+
+  var html = '<div class="admin-section-title">&#128100; Usuarios Registrados';
+  html += ' <span style="font-size:0.8rem;color:var(--gray);font-family:var(--font-b);">' + userArr.length + ' usuarios</span></div>';
+
+  html += '<div class="info-box">Cada usuario que entr\u00f3 a la p\u00e1gina aparece aqu\u00ed con su nombre y los votos que emiti\u00f3 en cada categor\u00eda.</div>';
+
+  html += '<input class="users-search" type="text" id="users-search" placeholder="&#128269; Buscar por nombre..." oninput="filterUsers(this.value)">';
+
+  if (userArr.length === 0) {
+    html += '<div class="empty-state"><div class="icon">&#128100;</div><div>Nadie ha ingresado al sitio todav\u00eda.</div></div>';
+    return html;
+  }
+
+  html += '<div id="users-list">';
+  html += '<table class="users-table"><thead><tr>';
+  html += '<th>#</th><th>Usuario</th><th>Conexi\u00f3n</th>';
+  allAwards.forEach(function(aw) {
+    html += '<th>' + (AWARD_ICONS[aw] || '') + ' ' + esc(AWARD_LABELS[aw] || aw) + '</th>';
+  });
+  html += '</tr></thead><tbody id="users-tbody">';
+
+  userArr.forEach(function(u, idx) {
+    var rowId = 'urow_' + idx;
+    html += '<tr id="' + rowId + '">';
+    html += '<td style="color:var(--gray2);">' + (idx + 1) + '</td>';
+    html += '<td><div class="user-name-badge">&#128100; ' + esc(u.name || 'Sin nombre') + '</div>';
+    html += '<div class="user-time">ID: ' + esc((u.voterId || u._id || '').slice(0, 12)) + '...</div></td>';
+    html += '<td><div style="font-size:0.75rem;color:var(--gray);">' + (u.lastSeen ? colTime(new Date(u.lastSeen).toISOString()) : '—') + '</div>';
+    if (u.firstSeen && u.firstSeen !== u.lastSeen) {
+      html += '<div style="font-size:0.68rem;color:var(--gray2);">Primero: ' + colTime(new Date(u.firstSeen).toISOString()) + '</div>';
+    }
+    html += '</td>';
+
+    allAwards.forEach(function(aw) {
+      var userVotes = (u.votes || {})[aw] || null;
+      html += '<td>';
+      if (userVotes) {
+        var nominees = aw === 'ballon_dor'
+          ? deepGet(App.data, 'ballon_dor/players', {})
+          : deepGet(App.data, aw + '/nominees', {});
+        var choices = [
+          { key: 'choice1', pts: '5pts', cls: 'pos1' },
+          { key: 'choice2', pts: '3pts', cls: 'pos2' },
+          { key: 'choice3', pts: '2pts', cls: 'pos3' }
+        ];
+        choices.forEach(function(ch) {
+          var pid = userVotes[ch.key];
+          if (!pid) return;
+          var nom = nominees[pid];
+          var nomName = nom ? nom.name : pid.slice(0, 8) + '...';
+          html += '<span class="vote-detail-chip ' + ch.cls + '">' + ch.pts + ' ' + esc(nomName) + '</span> ';
+        });
+        html += '<div style="font-size:0.65rem;color:var(--gray2);margin-top:3px;">' + colTime(new Date(userVotes.timestamp || 0).toISOString()) + '</div>';
+      } else {
+        html += '<span style="font-size:0.7rem;color:var(--gray2);">\u2014</span>';
+      }
+      html += '</td>';
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  html += '</div>';
+  return html;
+}
+
+function filterUsers(query) {
+  var tbody = document.getElementById('users-tbody');
+  if (!tbody) return;
+  var rows = tbody.querySelectorAll('tr');
+  var q = (query || '').toLowerCase();
+  rows.forEach(function(row) {
+    var text = row.textContent.toLowerCase();
+    row.style.display = (!q || text.indexOf(q) > -1) ? '' : 'none';
+  });
+}
+
+/* --- VOTING CONTROL TAB --- */
+function renderAdminVoting() {
+  var cfg = App.data.config || {};
+  var isOpen = isVotingOpen();
+  var deadline = cfg.deadline;
+
+  var html = '<div class="admin-section-title">&#128683; Control de Votaci\u00f3n</div>';
+  html += '<div class="info-box">';
+  html += '<strong>Estado actual:</strong> ' + (isOpen ? '<span class="status-pill status-open">ABIERTA</span>' : '<span class="status-pill status-closed">CERRADA</span>') + '<br>';
+  if (deadline) html += '<strong>Deadline:</strong> ' + colTime(deadline) + ' (hora Colombia)<br>';
+  html += 'Cuando cierres la votaci\u00f3n, los resultados quedar\u00e1n fijos. Los votos adicionales ser\u00e1n rechazados.';
+  html += '</div>';
+
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:20px;margin-bottom:20px;">';
+  html += '<div class="admin-field" style="margin-bottom:16px;"><label>Deadline de Votaci\u00f3n (hora Colombia, UTC-5)</label>';
+  html += '<input type="datetime-local" id="vot_deadline" value="' + (deadline ? deadline.slice(0,16) : '') + '"></div>';
+  html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
+  if (!isOpen) {
+    html += '<button class="btn-big" onclick="openVoting()">&#128994; Abrir Votaci\u00f3n</button>';
+  } else {
+    html += '<button class="btn-big danger" onclick="closeVoting()">&#128308; Cerrar Votaci\u00f3n</button>';
+  }
+  html += '</div></div>';
+
+  // Summary of votes
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#128202; Resumen de Votos</div>';
+  html += '<div class="admin-grid">';
+  var allAwards = ['ballon_dor', 'the_best', 'yashin', 'kopa', 'playmaker', 'best_club', 'best_manager'];
+  allAwards.forEach(function(aw) {
+    var votes = deepGet(App.data, aw + '/votes', {});
+    var cnt = Object.keys(votes).length;
+    html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:14px;">';
+    html += '<div style="font-size:1.6rem;color:var(--gold);font-family:var(--font-h);">' + cnt + '</div>';
+    html += '<div style="font-size:0.72rem;color:var(--gray);">' + AWARD_ICONS[aw] + ' ' + AWARD_LABELS[aw] + '</div>';
+    html += '<button class="btn-sm" style="margin-top:8px;font-size:0.7rem;" onclick="App.viewParams={award:\'' + aw + '\'};App.view=\'results\';App.render();">Ver resultados</button>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Position overrides section
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#9999;&#65039; Reordenar Jugadores (0 puntos)</div>';
+  html += '<div class="info-box"><strong>Solo puedes reordenar jugadores con 0 puntos.</strong> Los jugadores con puntos mantienen su posici\u00f3n fija seg\u00fan el conteo de votos. Esto es para asignar posiciones presentables a los jugadores sin votos.</div>';
+  html += renderOverridesSection('ballon_dor');
+  return html;
+}
+
+function renderOverridesSection(award) {
+  var results = computeResults(award);
+  var overrides = deepGet(App.data, award + '/overrides', {});
+  var zeroPts = results.filter(function(p) { return p.points === 0; });
+  if (zeroPts.length === 0) return '<div style="color:var(--gray);font-size:0.85rem;">Todos los jugadores tienen al menos 1 punto. No hay reordenamientos disponibles.</div>';
+
+  var html = '<div class="override-list">';
+  zeroPts.forEach(function(p, idx) {
+    var curOverride = overrides[p._id] !== undefined ? overrides[p._id] : idx;
+    html += '<div class="override-item">';
+    html += '<span class="pos">#' + (results.indexOf(p) + 1) + '</span>';
+    html += '<span class="pname">' + esc(p.name) + '</span>';
+    html += '<span class="pts">0 pts</span>';
+    html += '<select onchange="setOverride(\'' + award + '\',\'' + esc(p._id) + '\',this.value)">';
+    for (var i = 0; i < zeroPts.length; i++) {
+      html += '<option value="' + i + '"' + (curOverride === i ? ' selected' : '') + '>' + (i + 1) + '\u00b0 entre 0-pts</option>';
+    }
+    html += '</select></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function setOverride(award, pid, val) {
+  dbSave(award + '/overrides/' + pid, parseInt(val), function() { toast('Posici\u00f3n actualizada'); });
+}
+
+function openVoting() {
+  var deadlineInput = document.getElementById('vot_deadline');
+  var deadline = deadlineInput ? deadlineInput.value : null;
+  var updates = { voting_open: true };
+  if (deadline) updates.deadline = new Date(deadline).toISOString();
+  /* Actualizar localmente de inmediato para que el render vea el nuevo estado */
+  if (!App.data.config) App.data.config = {};
+  App.data.config.voting_open = true;
+  if (deadline) App.data.config.deadline = new Date(deadline).toISOString();
+  dbUpdate('config', updates, function() { toast('\u2714 Votaci\u00f3n abierta'); setAdminTab('voting'); });
+  setAdminTab('voting');
+}
+
+function closeVoting() {
+  if (!confirm('\u00bfCerrar la votaci\u00f3n? Los votos quedar\u00e1n fijos.')) return;
+  if (!App.data.config) App.data.config = {};
+  App.data.config.voting_open = false;
+  dbUpdate('config', { voting_open: false }, function() { toast('\u2714 Votaci\u00f3n cerrada'); });
+  setAdminTab('voting');
+}
+
+/* --- CEREMONY TAB --- */
+function renderAdminCeremony() {
+  var cfg = App.data.config || {};
+  var triggered = cfg.ceremony_triggered || false;
+  var curYear = cfg.ceremony_year || cfg.year || new Date().getFullYear();
+
+  var html = '<div class="admin-section-title">&#127909; Ceremonia Unificada</div>';
+  html += '<div class="info-box">';
+  html += 'La ceremonia presenta los 8 premios en este orden: ';
+  html += '<strong>KOPA \u2192 Yashin \u2192 Playmaker \u2192 Mejor Club \u2192 Mejor DT \u2192 Bota de Oro \u2192 THE BEST \u2192 Ball\u00f3n de Oro</strong>.<br><br>';
+  html += 'Entre cada categor\u00eda hay una transici\u00f3n progresiva en negro con el nombre del siguiente premio.';
+  html += '</div>';
+
+  html += '<div style="background:var(--dark2);border:1px solid var(--gold-dark);border-radius:8px;padding:20px;margin-bottom:20px;">';
+  html += '<div style="font-family:var(--font-h);color:var(--gold);font-size:0.85rem;letter-spacing:2px;margin-bottom:14px;">&#128197; A\u00d1O DE LA CEREMONIA</div>';
+  html += '<div class="admin-grid">';
+  html += '<div class="admin-field"><label>A\u00f1o que se celebra</label>';
+  html += '<input type="number" id="cer_year" value="' + esc(curYear) + '" min="2000" max="2100"></div>';
+  html += '</div>';
+  html += '<button class="btn-sm" onclick="saveCeremonyYear()">&#128190; Guardar A\u00f1o</button>';
+  html += '</div>';
+
+  html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:20px;margin-bottom:20px;">';
+  html += '<div style="font-family:var(--font-h);color:var(--gold);font-size:0.85rem;letter-spacing:2px;margin-bottom:16px;">&#9654; CONTROLES DE CEREMONIA</div>';
+  html += '<div style="display:flex;gap:12px;flex-wrap:wrap;">';
+  html += '<button class="btn-big" onclick="runDemoCeremony()">&#127777; Demo (datos ficticios)</button>';
+  html += '<button class="btn-big" onclick="previewCeremony()">&#9654; Vista Previa Real</button>';
+  html += '<button class="btn-big" style="background:var(--gold2);color:var(--black);" onclick="triggerCeremony()">' + (triggered ? '&#128257; Reactivar' : '&#127909; INICIAR') + ' Ceremonia para Todos</button>';
+  if (triggered) html += '<button class="btn-sm btn-danger" onclick="deactivateCeremony()">&#9632; Desactivar</button>';
+  html += '</div></div>';
+
+  html += '<div class="section-divider"></div>';
+  html += '<div class="admin-section-title">&#127909; Highlights del Ganador — Ballon d\'Or</div>';
+  html += '<div class="info-box">URL del video de highlights del ganador del Ballon d\'Or. Aparece al final de la ceremonia.</div>';
+  var currHighlights = deepGet(App.data, 'ballon_dor/winner_highlights', '');
+  html += '<div class="admin-field"><label>URL Highlights Ballon d\'Or</label>';
+  html += '<input type="text" id="hl_url_ballon_dor" value="' + esc(currHighlights) + '" placeholder="https://youtube.com/watch?v=... o video.mp4"></div>';
+  html += '<button class="btn-sm" style="margin-top:10px;" onclick="saveAwardHighlights(\'ballon_dor\')">&#128190; Guardar</button>';
+
+  return html;
+}
+
+function previewCeremony() {
+  _demoMode = false;
+  var speed = deepGet(App.data, 'config/ceremony_speed', 4500);
+  Ceremony.start(AWARD_SEQUENCE, speed);
+}
+
+function triggerCeremony() {
+  _demoMode = false;
+  dbUpdate('config', { ceremony_triggered: true }, function() {
+    toast('\u2714 Ceremonia activada para todos');
+  });
+  if (!App.data.config) App.data.config = {};
+  App.data.config.ceremony_triggered = true;
+  var speed = deepGet(App.data, 'config/ceremony_speed', 4500);
+  Ceremony.start(AWARD_SEQUENCE, speed);
+}
+
+function deactivateCeremony() {
+  dbUpdate('config', { ceremony_triggered: false }, function() { toast('Ceremonia desactivada'); setAdminTab('ceremony'); });
+}
+
+function saveCeremonyYear() {
+  var yr = parseInt(document.getElementById('cer_year').value) || new Date().getFullYear();
+  dbUpdate('config', { ceremony_year: yr, year: yr }, function() { toast('&#10003; A\u00f1o ' + yr + ' guardado'); setAdminTab('ceremony'); });
+}
+
+function saveAwardHighlights(award) {
+  var el = document.getElementById('hl_url_' + award);
+  var url = el ? el.value.trim() : '';
+  if (!App.data[award]) App.data[award] = {};
+  App.data[award].winner_highlights = url;
+  dbSave(award + '/winner_highlights', url, function() { toast('\u2714 Highlights guardados para ' + (AWARD_LABELS[award] || award)); });
+}
+
+function saveHighlights() {
+  saveAwardHighlights('ballon_dor');
+}
+
+/* --- HISTORY MANAGEMENT TAB --- */
+function renderAdminHistory() {
+  var history = App.data.history || {};
+  var years = Object.keys(history).sort(function(a, b) { return b - a; });
+  var cfg = App.data.config || {};
+  var curYear = cfg.year || new Date().getFullYear();
+
+  var html = '<div class="admin-section-title">&#128220; Archivo Hist\u00f3rico</div>';
+  html += '<div class="info-box">';
+  html += '<strong>Archivar el a\u00f1o actual (' + curYear + ').</strong> Esto guarda todos los resultados en el historial p\u00fablico. ';
+  html += 'Una vez archivado, no puede ser modificado. Aseg\u00farate de haber cerrado la votaci\u00f3n primero.';
+  html += '</div>';
+  html += '<button class="btn-big" onclick="archiveYear()">&#128190; Archivar ' + curYear + '</button>';
+
+  if (years.length > 0) {
+    html += '<div class="section-divider"></div>';
+    html += '<div class="admin-section-title">Ediciones Archivadas</div>';
+    html += '<div class="admin-grid">';
+    years.forEach(function(yr) {
+      var rec = history[yr] || {};
+      html += '<div style="background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:16px;">';
+      html += '<div style="font-family:var(--font-h);color:var(--gold);font-size:1.4rem;">' + esc(yr) + '</div>';
+      var bdo = rec.ballon_dor || {};
+      html += '<div style="font-size:0.8rem;color:var(--gray);margin-top:6px;">B. d\'Or: <span style="color:var(--white);">' + esc(bdo.winner || 'N/A') + '</span></div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  return html;
+}
+
+function archiveYear() {
+  var cfg = App.data.config || {};
+  var yr = cfg.year || new Date().getFullYear();
+  if (cfg.voting_open) { toast('Cierra la votaci\u00f3n antes de archivar.'); return; }
+  if (!confirm('\u00bfArchivar el a\u00f1o ' + yr + '? Esto no se puede deshacer.')) return;
+
+  var record = {};
+  var votableAwards = ['ballon_dor', 'yashin', 'kopa', 'playmaker', 'best_club', 'best_manager', 'the_best'];
+  votableAwards.forEach(function(aw) {
+    var res = computeResults(aw);
+    record[aw] = { winner: res.length > 0 ? res[0].name : 'N/A', rankings: res.map(function(r, i) { return { pos: i+1, name: r.name, club: r.club, points: r.points }; }) };
+  });
+  var gb = deepGet(App.data, 'golden_boot/winner', {});
+  record.golden_boot = { winner: gb.name || 'N/A' };
+  record.archived_at = new Date().toISOString();
+
+  dbSave('history/' + yr, record, function() { toast('\u2714 A\u00f1o ' + yr + ' archivado'); setAdminTab('history_mgr'); });
+}
+
+/* ===================================================
+   CEREMONY RENDERING
+=================================================== */
+function launchCeremony(awardOrSequence, rankings) {
+  /* Legacy single-award launch kept for backward compat */
+  var speed = deepGet(App.data, 'config/ceremony_speed', 4500);
+  Ceremony.start(AWARD_SEQUENCE, speed);
+}
+
+function renderCeremonyPlayer(entry, pos, total) {
+  var inner = document.getElementById('ceremony-inner');
+  if (!inner) return;
+  var c = document.createElement('div');
+  c.className = 'ceremony-content';
+  c.innerHTML = buildPlayerCard(entry, pos, total);
+  inner.innerHTML = '';
+  inner.appendChild(c);
+  setTimeout(function() { c.classList.add('visible'); }, 50);
+}
+
+function buildPlayerCard(entry, pos, total) {
+  var html = '<div class="ceremony-position-num">' + pos + '</div>';
+  html += '<div class="ceremony-position-label">LUGAR DE ' + total + '</div>';
+  if (entry.photo) {
+    html += '<img class="ceremony-player-photo" src="' + esc(entry.photo) + '" alt="' + esc(entry.name) + '" onerror="this.style.display=\'none\'">';
+  } else {
+    html += '<div class="ceremony-player-photo-ph">\ud83d\udc64</div>';
+  }
+  html += '<div class="ceremony-player-name">' + esc(entry.name) + '</div>';
+  html += '<div class="ceremony-club-row">';
+  if (entry.club_badge || entry.badge) {
+    html += '<img class="ceremony-club-badge" src="' + esc(entry.club_badge || entry.badge) + '" onerror="this.style.display=\'none\'">';
+  } else {
+    html += '<div class="ceremony-club-badge-ph">\ud83d\udef1</div>';
+  }
+  html += '<span class="ceremony-club-name">' + esc(entry.club || entry.country || '') + '</span>';
+  html += '</div>';
+  if (entry.points > 0) html += '<div class="ceremony-pts">' + entry.points + ' PUNTOS</div>';
+  return html;
+}
+
+function buildProgress(current, total) { /* no-op */ }
+
+/* Finalistas — muestra shuffled, llama cb al "Continuar" */
+function renderCeremonyFinalists(shuffled, award, originalTop, cb) {
+  var inner = document.getElementById('ceremony-inner');
+  if (!inner) return;
+  var awardLabel = AWARD_LABELS[award] || award;
+  var html = '<div class="ceremony-content" id="finalists-content">';
+  html += '<div class="finalists-title">' + esc(awardLabel.toUpperCase()) + '</div>';
+  html += '<div class="finalists-subtitle">LOS ' + shuffled.length + ' FINALISTAS</div>';
+  html += '<div class="finalists-grid">';
+  shuffled.forEach(function(p, idx) {
+    html += '<div class="finalist-card" id="fc_' + idx + '">';
+    if (p.photo) {
+      html += '<img src="' + esc(p.photo) + '" onerror="this.style.display=\'none\'">';
+    } else {
+      html += '<div class="ph">' + iconSized(award, 28, 28) + '</div>';
+    }
+    html += '<div class="fn">' + esc(p.name) + '</div>';
+    html += '<div class="fc">' + esc(p.club || '') + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  html += '<button class="ceremony-continue-btn" id="continue-btn" style="opacity:0;transition:opacity 0.8s ease;" onclick="_ceremonyContinue()">&#9654; Continuar</button>';
+  html += '</div>';
+  inner.innerHTML = html;
+  document.getElementById('finalists-content').classList.add('visible');
+  window._ceremonyContinueCb = cb;
+  shuffled.forEach(function(p, idx) {
+    setTimeout(function() {
+      var fc = document.getElementById('fc_' + idx);
+      if (fc) fc.classList.add('shown');
+    }, 500 + idx * 500);
+  });
+  /* Mostrar boton de continuar + barra admin */
+  setTimeout(function() {
+    var btn = document.getElementById('continue-btn');
+    if (btn) btn.style.opacity = '1';
+    if (cb) _adminBarShow('continue');
+  }, 500 + shuffled.length * 500 + 800);
+}
+
+function _ceremonyContinue() {
+  _adminBarShow('hide');
+  if (window._ceremonyContinueCb) window._ceremonyContinueCb();
+}
+
+function _ceremonyNextAward() {
+  _adminBarShow('hide');
+  if (window._ceremonyNextAwardCb) window._ceremonyNextAwardCb();
+}
+
+function _ceremonyAdminNext() {
+  if (window._ceremonyNextAwardCb) { window._ceremonyNextAwardCb(); return; }
+  if (window._ceremonyContinueCb)  { window._ceremonyContinueCb();  return; }
+}
+
+function _adminBarShow(mode) {
+  if (!App.admin) return;
+  var bar = document.getElementById('ceremony-admin-bar');
+  if (!bar) return;
+  var nextBtn     = document.getElementById('ceremony-main-next-btn');
+  var continueBtn = document.getElementById('ceremony-continue-fixed-btn');
+  if (mode === 'hide') {
+    bar.classList.remove('visible');
+    if (nextBtn)     nextBtn.style.display     = 'none';
+    if (continueBtn) continueBtn.style.display = 'none';
+  } else if (mode === 'next') {
+    bar.classList.add('visible');
+    if (nextBtn)     nextBtn.style.display     = 'inline-block';
+    if (continueBtn) continueBtn.style.display = 'none';
+  } else if (mode === 'continue') {
+    bar.classList.add('visible');
+    if (nextBtn)     nextBtn.style.display     = 'none';
+    if (continueBtn) continueBtn.style.display = 'inline-block';
+  }
+}
+
+/* Suspense VS screen — llama cb despues del suspenso */
+function renderCeremonySuspense(top2, award, cb) {
+  var inner = document.getElementById('ceremony-inner');
+  if (!inner) return;
+  var p1 = top2[0]; var p2 = top2[1] || {};
+  var html = '<div class="ceremony-content" id="suspense-content">';
+  html += '<div style="font-family:var(--font-h);font-size:0.7rem;color:var(--gold-dark);letter-spacing:6px;margin-bottom:24px;">LOS 2 FINALISTAS</div>';
+  html += '<div class="suspense-screen"><div class="suspense-duo">';
+  html += buildSuspenseCard(p2, 'sc_runner');
+  html += '<div class="suspense-vs" id="suspense-vs">VS</div>';
+  html += buildSuspenseCard(p1, 'sc_winner');
+  html += '</div></div></div>';
+  inner.innerHTML = html;
+  document.getElementById('suspense-content').classList.add('visible');
+  setTimeout(function() { var c1 = document.getElementById('sc_runner'); if (c1) c1.classList.add('shown'); }, 800);
+  setTimeout(function() { var vs = document.getElementById('suspense-vs'); if (vs) vs.classList.add('shown'); }, 1800);
+  setTimeout(function() { var c2 = document.getElementById('sc_winner'); if (c2) c2.classList.add('shown'); }, 2800);
+  setTimeout(function() {
+    var bo = document.getElementById('ceremony-blackout');
+    if (bo) bo.classList.add('full');
+    setTimeout(function() { if (cb) cb(); }, 3200);
+  }, 10000);
+}
+
+function buildSuspenseCard(p, domId) {
+  var html = '<div class="suspense-card" id="' + domId + '">';
+  if (p && p.photo) html += '<img src="' + esc(p.photo) + '" onerror="this.style.display=\'none\'">';
+  else html += '<div class="ph">\ud83d\udc64</div>';
+  html += '<div class="sn">' + esc(p ? p.name : '') + '</div>';
+  html += '</div>';
+  return html;
+}
+
+/* Winner reveal — flujo totalmente automático:
+   1. "THE WINNER IS" fade in
+   2. +4s foto + nombre del ganador + confetti
+   3. +4s video aparece y arranca SOLO (autoplay)
+   4. Video termina (o tras 22s) → llama nextCb automáticamente
+   Admin solo ve la barra por si quiere adelantar manualmente */
+function renderCeremonyWinner(winner, award, isSimple, nextCb) {
+  var inner = document.getElementById('ceremony-inner');
+  if (!inner) return;
+  inner.innerHTML = '';
+
+  var highlights = _demoMode ? '' : deepGet(App.data, award + '/winner_highlights', '');
+  var isYoutube  = highlights && (highlights.indexOf('youtube.com') > -1 || highlights.indexOf('youtu.be') > -1);
+  var isMp4      = highlights && !isYoutube;
+
+  var wrapper = document.createElement('div');
+  wrapper.id        = 'winner-content';
+  wrapper.className = 'ceremony-content';
+  wrapper.style.opacity = '0';
+
+  /* ── Construir HTML ── */
+  var inner2 = '';
+  if (!isSimple) {
+    inner2 += '<div id="winner-text-line" style="opacity:0;transition:opacity 1.5s ease;">';
+    inner2 += '<div class="winner-text">THE WINNER IS</div></div>';
+  }
+  inner2 += '<div id="winner-player-block" style="opacity:0;transition:opacity 1.5s ease;">';
+  inner2 += '<div class="winner-trophy">' + iconSized(award, 56, 56) + '</div>';
+  if (winner.photo) {
+    inner2 += '<img class="ceremony-player-photo" src="' + esc(winner.photo) + '" onerror="this.style.display=\'none\'">';
+  } else {
+    inner2 += '<div class="ceremony-player-photo-ph">\ud83d\udc64</div>';
+  }
+  inner2 += '<div class="winner-name">' + esc(winner.name) + '</div>';
+  inner2 += '<div class="winner-club">' + esc(winner.club || winner.country || '') + '</div>';
+  inner2 += '</div>';
+
+  if (highlights) {
+    inner2 += '<div id="winner-highlights-block" style="opacity:0;transition:opacity 1s ease;margin-top:20px;">';
+    if (isYoutube) {
+      /* YouTube autoplay embed — autoplay=1 funciona porque el usuario ya interactuó con la página */
+      var vid = highlights.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/');
+      /* Limpiar parámetros extra y añadir autoplay */
+      var sep = vid.indexOf('?') > -1 ? '&' : '?';
+      vid = vid + sep + 'autoplay=1&rel=0&modestbranding=1&enablejsapi=1';
+      inner2 += '<iframe id="winner-yt" width="540" height="304"' +
+        ' src="' + esc(vid) + '"' +
+        ' frameborder="0" allow="autoplay; fullscreen"' +
+        ' allowfullscreen' +
+        ' style="max-width:100%;border:2px solid var(--gold-dark);border-radius:8px;display:block;margin:0 auto;">' +
+        '</iframe>';
+    } else {
+      /* MP4 / video directo — autoplay nativo */
+      inner2 += '<video id="winner-vid"' +
+        ' src="' + esc(highlights) + '"' +
+        ' autoplay playsinline' +
+        ' style="max-width:540px;width:100%;border:2px solid var(--gold-dark);border-radius:8px;display:block;margin:0 auto;">' +
+        '</video>';
+    }
+    inner2 += '</div>';
+  }
+
+  wrapper.innerHTML = inner2;
+  inner.appendChild(wrapper);
+
+  /* ── Quitar negro ── */
+  var bo = document.getElementById('ceremony-blackout');
+  if (bo) { bo.style.transition = 'opacity 2s ease'; bo.classList.remove('full'); }
+
+  var delay1 = isSimple ? 600  : 800;   /* "THE WINNER IS" */
+  var delay2 = isSimple ? 1000 : 4000;  /* foto + nombre  */
+  var delay3 = delay2 + 4000;           /* video (+4s después del nombre) */
+  /* Timer de seguridad: si el video no dispara 'ended', avanzar a los 25s */
+  var videoFallback = delay3 + 25000;
+
+  /* 1. Fade in del wrapper */
+  setTimeout(function() {
+    wrapper.style.opacity = '1';
+    wrapper.style.transition = 'opacity 0.6s ease';
+    if (!isSimple) {
+      var tl = document.getElementById('winner-text-line');
+      if (tl) tl.style.opacity = '1';
+    }
+  }, delay1);
+
+  /* 2. Foto + nombre */
+  setTimeout(function() {
+    var pb = document.getElementById('winner-player-block');
+    if (pb) pb.style.opacity = '1';
+    addConfetti();
+  }, delay2);
+
+  /* 3. Video */
+  if (highlights) {
+    var _advanced = false;
+    var _advance = function() {
+      if (_advanced) return;
+      _advanced = true;
+      _adminBarShow('hide');
+      if (nextCb) nextCb();
+    };
+
+    setTimeout(function() {
+      var hb = document.getElementById('winner-highlights-block');
+      if (hb) hb.style.opacity = '1';
+
+      if (isMp4) {
+        var vid2 = document.getElementById('winner-vid');
+        if (vid2) {
+          vid2.play().catch(function() {});
+          /* Avanzar automático cuando termina el video */
+          vid2.addEventListener('ended', function() {
+            setTimeout(_advance, 1500);
+          });
+          /* Fallback por si el evento 'ended' no dispara */
+          setTimeout(_advance, 27000);
+        }
+      } else {
+        /* YouTube: no podemos detectar fin de video por CORS, usar timer de 22s */
+        setTimeout(_advance, 22000);
+      }
+    }, delay3);
+
+    /* Mostrar barra admin para que pueda adelantar si quiere */
+    if (nextCb) {
+      window._ceremonyNextAwardCb = _advance;
+      setTimeout(function() { _adminBarShow('next'); }, delay3 + 3000);
+    }
+
+  } else {
+    /* Sin video: esperar 4s y avanzar */
+    if (nextCb) {
+      window._ceremonyNextAwardCb = nextCb;
+      setTimeout(function() {
+        _adminBarShow('next');
+        /* Auto-avanzar después de 5s adicionales si admin no hace nada */
+        setTimeout(function() {
+          _adminBarShow('hide');
+          nextCb();
+        }, 5000);
+      }, delay2 + 5000);
+    }
+  }
+}
+
+/* ===================================================
+   MUSIC
+   Opciones compatibles:
+   · URL directa de MP3/OGG/WAV alojada en cualquier servidor con CORS abierto
+   · Ej: archive.org, pixabay.com/music, soundbible.com, cualquier Dropbox "raw"
+   No funciona: Spotify, Apple Music, SoundCloud (protegidos)
+   YouTube: solo por embed de video, no como audio de fondo
+=================================================== */
+function playMusic(urlOverride) {
+  var url = urlOverride || deepGet(App.data, 'config/music_url', '');
+  if (!url) return;
+  var audio = document.getElementById('bgMusic');
+  if (audio.src !== url) {
+    audio.src = url;
+    audio.load();
+  }
+  audio.volume = 0;
+  audio.loop   = true;
+  var playPromise = audio.play();
+  if (playPromise !== undefined) {
+    playPromise.then(function() {
+      /* Fade in suave de 0 a 0.65 en 2s */
+      var vol = 0; var target = 0.65;
+      var fadeIn = setInterval(function() {
+        vol = Math.min(vol + 0.05, target);
+        audio.volume = vol;
+        if (vol >= target) clearInterval(fadeIn);
+      }, 100);
+    }).catch(function(e) {
+      console.warn('Música no pudo reproducirse:', e.message);
+      toast('⚠️ Música bloqueada por el navegador. Haz clic en cualquier lugar e intenta de nuevo.', 5000);
+    });
+  }
+}
+function stopMusic() {
+  var audio = document.getElementById('bgMusic');
+  /* Fade out antes de parar */
+  var fadeOut = setInterval(function() {
+    if (audio.volume > 0.05) { audio.volume = Math.max(0, audio.volume - 0.08); }
+    else { audio.pause(); audio.currentTime = 0; audio.volume = 0; clearInterval(fadeOut); }
+  }, 80);
+}
+
+/* ===================================================
+   VISUAL FX
+=================================================== */
+function addParticles() {
+  /* Dorado y blanco, concentradas en la mitad superior de la pantalla */
+  var colors = ['#c9a84c', '#e8c96a', '#f5d980', '#ffffff', '#ffe8a0', '#ffffff'];
+  var count  = 22; /* Abundantes pero no excesivas */
+
+  for (var i = 0; i < count; i++) {
+    (function(idx) {
+      var p = document.createElement('div');
+      p.className = 'ceremony-particle';
+      p.id = 'par_' + idx;
+
+      /* Mitad superior: top entre 2% y 52% de la pantalla */
+      p.style.left = (Math.random() * 96) + '%';
+      p.style.top  = (2 + Math.random() * 50) + 'vh';
+
+      /* Color alternado dorado/blanco */
+      var color = colors[idx % colors.length];
+      p.style.background   = color;
+      p.style.color        = color; /* para el box-shadow currentColor */
+
+      /* Tamaño diminuto — luciérnaga, no pelota */
+      var size = 1.8 + Math.random() * 2.2;
+      p.style.width  = size + 'px';
+      p.style.height = size + 'px';
+
+      /* Animación de float orgánico */
+      var floatDur = 5 + Math.random() * 7;
+      p.style.animation =
+        'firefly-float ' + floatDur + 's ease-in-out ' +
+        (-(Math.random() * floatDur)) + 's infinite, ' +
+        'firefly-pulse ' + (1.5 + Math.random() * 2.5) + 's ease-in-out ' +
+        (-(Math.random() * 2)) + 's infinite';
+
+      document.body.appendChild(p);
+    })(i);
+  }
+}
+function removeParticles() {
+  for (var i = 0; i < 22; i++) {
+    var p = document.getElementById('par_' + i);
+    if (p && p.parentNode) p.parentNode.removeChild(p);
+  }
+}
+function addConfetti() {
+  var overlay = document.getElementById('ceremony-overlay');
+  var colors = ['#c9a84c', '#f5d980', '#ffffff', '#e8c96a', '#ffe066'];
+  for (var i = 0; i < 60; i++) {
+    (function(idx) {
+      var c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.animationDuration = (2 + Math.random() * 3) + 's';
+      c.style.animationDelay = (Math.random() * 4) + 's';
+      c.style.width = (6 + Math.random() * 8) + 'px';
+      c.style.height = c.style.width;
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+      c.id = 'conf_' + idx;
+      overlay.appendChild(c);
+    })(i);
+  }
+}
+function removeConfetti() {
+  for (var i = 0; i < 60; i++) {
+    var c = document.getElementById('conf_' + i);
+    if (c) c.parentNode.removeChild(c);
+  }
+}
+
+/* ===================================================
+   INIT
+=================================================== */
+/* ===================================================
+   LOGIN — nombre sin contraseña
+=================================================== */
+function initLogin() {
+  /* Recuperar ID unico del dispositivo (permanente) */
+  App.voterId = localStorage.getItem('bdo_voter_id');
+  if (!App.voterId) {
+    App.voterId = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 8);
+    localStorage.setItem('bdo_voter_id', App.voterId);
+  }
+  /* Recuperar nombre guardado */
+  var savedName = localStorage.getItem('bdo_voter_name');
+  if (savedName) {
+    /* Ya tiene nombre: mostrar opcion de continuar */
+    App.voterName = savedName;
+    showLoginOverlay(savedName);
+  } else {
+    showLoginOverlay(null);
+  }
+}
+
+function showLoginOverlay(savedName) {
+  var overlay = document.getElementById('login-overlay');
+  if (!overlay) return;
+  overlay.style.display = 'flex';
+  /* Si tiene nombre guardado mostrar seccion de regreso */
+  var returning = document.getElementById('login-returning');
+  if (savedName && returning) {
+    returning.style.display = 'block';
+    var label = document.getElementById('login-returning-label');
+    if (label) label.textContent = 'Bienvenido de nuevo, ' + savedName;
+  } else {
+    if (returning) returning.style.display = 'none';
+  }
+  /* Enter en el input */
+  var input = document.getElementById('login-name-input');
+  if (input) {
+    input.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') doLogin();
+    });
+  }
+}
+
+function doLogin() {
+  var input = document.getElementById('login-name-input');
+  var name = input ? input.value.trim() : '';
+  if (!name || name.length < 2) { toast('Escribe tu nombre (m\u00ednimo 2 caracteres)'); return; }
+  completeLogin(name);
+}
+
+function doLoginReturning() {
+  var savedName = localStorage.getItem('bdo_voter_name');
+  if (savedName) completeLogin(savedName);
+}
+
+function clearReturning() {
+  var returning = document.getElementById('login-returning');
+  if (returning) returning.style.display = 'none';
+  var input = document.getElementById('login-name-input');
+  if (input) { input.value = ''; input.focus(); }
+}
+
+function completeLogin(name) {
+  App.voterName = name;
+  localStorage.setItem('bdo_voter_name', name);
+  /* Registrar/actualizar usuario en Firebase */
+  var userData = {
+    name: name,
+    voterId: App.voterId,
+    lastSeen: Date.now(),
+    firstSeen: App.data && App.data.users && App.data.users[App.voterId]
+      ? (App.data.users[App.voterId].firstSeen || Date.now())
+      : Date.now()
+  };
+  dbSave('users/' + App.voterId, userData, function() {});
+  /* Ocultar overlay */
+  var overlay = document.getElementById('login-overlay');
+  if (overlay) overlay.style.display = 'none';
+  App.render();
+  toast('\u2728 Bienvenido, ' + name + '!');
+}
+
+/* ===================================================
+   IMAGE UPLOAD — BASE64 + CANVAS COMPRESSION
+=================================================== */
+/* Compresses a File (jpg/png) to base64 string, max 400px, quality 0.75 */
+function compressImageFile(file, cb) {
+  if (!file) { cb(null); return; }
+  var allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  var ok = false;
+  for (var i = 0; i < allowed.length; i++) { if (file.type === allowed[i]) { ok = true; break; } }
+  if (!ok) { toast('Solo se aceptan imágenes JPG y PNG'); cb(null); return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var maxSide = 400;
+      var w = img.width; var h = img.height;
+      if (w > maxSide || h > maxSide) {
+        if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+        else { w = Math.round(w * maxSide / h); h = maxSide; }
+      }
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      var b64 = canvas.toDataURL('image/jpeg', 0.75);
+      cb(b64);
+    };
+    img.onerror = function() { toast('No se pudo leer la imagen'); cb(null); };
+    img.src = e.target.result;
+  };
+  reader.onerror = function() { toast('Error leyendo el archivo'); cb(null); };
+  reader.readAsDataURL(file);
+}
+
+/* Renders a dual input (URL text + file picker) for images */
+function renderImgInput(labelTxt, urlId, fileId, previewId, currentSrc) {
+  var html = '<div class="img-upload-group">';
+  html += '<label>' + labelTxt + '</label>';
+  html += '<div class="img-input-row">';
+  html += '<input type="text" id="' + urlId + '" value="' + esc(currentSrc || '') + '" placeholder="https://... o sube una imagen" oninput="updateImgPreview(\'' + previewId + '\',this.value)">';
+  html += '<label class="img-file-btn">&#128247; Subir JPG/PNG<input type="file" accept=".jpg,.jpeg,.png" onchange="handleImgFile(this,\'' + urlId + '\',\'' + previewId + '\')"></label>';
+  html += '</div>';
+  html += '<div class="img-preview-wrap" id="' + previewId + '_wrap">';
+  if (currentSrc) {
+    html += '<img class="img-preview" src="' + esc(currentSrc) + '" id="' + previewId + '" onerror="this.style.display=\'none\'">';
+    html += '<span class="img-preview-label">Vista previa</span>';
+  } else {
+    html += '<span class="img-preview-label" id="' + previewId + '_label">Sin imagen</span>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function handleImgFile(input, urlId, previewId) {
+  var file = input.files[0];
+  if (!file) return;
+  var wrap = document.getElementById(previewId + '_wrap');
+  if (wrap) wrap.innerHTML = '<span class="img-processing">&#9654; Procesando imagen...</span>';
+  compressImageFile(file, function(b64) {
+    if (!b64) { if (wrap) wrap.innerHTML = '<span style="color:var(--red);font-size:0.75rem;">Error</span>'; return; }
+    var urlInput = document.getElementById(urlId);
+    if (urlInput) urlInput.value = b64;
+    if (wrap) {
+      wrap.innerHTML = '<img class="img-preview" src="' + b64 + '"><span class="img-preview-label">&#10003; Imagen lista</span>';
+    }
+  });
+}
+
+function updateImgPreview(previewId, src) {
+  var wrap = document.getElementById(previewId + '_wrap');
+  if (!wrap) return;
+  if (src && src.length > 10) {
+    wrap.innerHTML = '<img class="img-preview" src="' + esc(src) + '" onerror="this.style.display=\'none\'"><span class="img-preview-label">Vista previa URL</span>';
+  } else {
+    wrap.innerHTML = '<span class="img-preview-label" id="' + previewId + '_label">Sin imagen</span>';
+  }
+}
+
+/* Badge (club) preview — same but square style */
+function renderBadgeInput(labelTxt, urlId, fileId, previewId, currentSrc) {
+  var html = '<div class="img-upload-group">';
+  html += '<label>' + labelTxt + '</label>';
+  html += '<div class="img-input-row">';
+  html += '<input type="text" id="' + urlId + '" value="' + esc(currentSrc || '') + '" placeholder="https://... o sube imagen" oninput="updateBadgePreview(\'' + previewId + '\',this.value)">';
+  html += '<label class="img-file-btn">&#128247; Subir<input type="file" accept=".jpg,.jpeg,.png" onchange="handleBadgeFile(this,\'' + urlId + '\',\'' + previewId + '\')"></label>';
+  html += '</div>';
+  html += '<div class="img-preview-wrap" id="' + previewId + '_bwrap">';
+  if (currentSrc) {
+    html += '<img class="img-preview-badge" src="' + esc(currentSrc) + '" id="' + previewId + '" onerror="this.style.display=\'none\'">';
+    html += '<span class="img-preview-label">Vista previa escudo</span>';
+  } else {
+    html += '<span class="img-preview-label">Sin escudo</span>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function handleBadgeFile(input, urlId, previewId) {
+  var file = input.files[0];
+  if (!file) return;
+  var wrap = document.getElementById(previewId + '_bwrap');
+  if (wrap) wrap.innerHTML = '<span class="img-processing">Procesando...</span>';
+  compressImageFile(file, function(b64) {
+    if (!b64) return;
+    var urlInput = document.getElementById(urlId);
+    if (urlInput) urlInput.value = b64;
+    if (wrap) wrap.innerHTML = '<img class="img-preview-badge" src="' + b64 + '"><span class="img-preview-label">&#10003; Listo</span>';
+  });
+}
+
+function updateBadgePreview(previewId, src) {
+  var wrap = document.getElementById(previewId + '_bwrap');
+  if (!wrap) return;
+  if (src && src.length > 10) {
+    wrap.innerHTML = '<img class="img-preview-badge" src="' + esc(src) + '" onerror="this.style.display=\'none\'"><span class="img-preview-label">Vista previa</span>';
+  } else {
+    wrap.innerHTML = '<span class="img-preview-label">Sin escudo</span>';
+  }
+}
+
+/* ===================================================
+   DEMO — DATOS FICTICIOS PARA LAS 8 CATEGORIAS
+=================================================== */
+var DEMO_DATA = {
+  kopa: [
+    { _id:'dk1', name:'Lamine Yamal',    club:'FC Barcelona',       points:312, photo:'', badge:'' },
+    { _id:'dk2', name:'Pau Cubarsí',     club:'FC Barcelona',       points:218, photo:'', badge:'' },
+    { _id:'dk3', name:'Warren Zaïre-Emery', club:'Paris SG',        points:175, photo:'', badge:'' },
+    { _id:'dk4', name:'Rayan Cherki',    club:'Lyon',               points:98,  photo:'', badge:'' },
+    { _id:'dk5', name:'Mathys Tel',      club:'Bayern München',     points:62,  photo:'', badge:'' }
+  ],
+  yashin: [
+    { _id:'dy1', name:'Emiliano Martínez', club:'Aston Villa',      points:289, photo:'', badge:'' },
+    { _id:'dy2', name:'Mike Maignan',    club:'AC Milan',            points:201, photo:'', badge:'' },
+    { _id:'dy3', name:'Gianluigi Donnarumma', club:'Paris SG',      points:164, photo:'', badge:'' },
+    { _id:'dy4', name:'Yann Sommer',     club:'Inter de Milán',     points:110, photo:'', badge:'' },
+    { _id:'dy5', name:'Alisson Becker',  club:'Liverpool',           points:77,  photo:'', badge:'' }
+  ],
+  playmaker: [
+    { _id:'dp1', name:'Pedri González',  club:'FC Barcelona',       points:344, photo:'', badge:'' },
+    { _id:'dp2', name:'Jude Bellingham', club:'Real Madrid',         points:290, photo:'', badge:'' },
+    { _id:'dp3', name:'Kevin De Bruyne', club:'Manchester City',     points:225, photo:'', badge:'' },
+    { _id:'dp4', name:'Toni Kroos',      club:'Real Madrid',         points:158, photo:'', badge:'' },
+    { _id:'dp5', name:'Bernardo Silva',  club:'Manchester City',     points:99,  photo:'', badge:'' }
+  ],
+  best_club: [
+    { _id:'dc1', name:'Real Madrid',     club:'España — La Liga',   points:410, photo:'', badge:'' },
+    { _id:'dc2', name:'Manchester City', club:'Inglaterra — PL',    points:365, photo:'', badge:'' },
+    { _id:'dc3', name:'FC Barcelona',    club:'España — La Liga',   points:298, photo:'', badge:'' },
+    { _id:'dc4', name:'Inter de Milán',  club:'Italia — Serie A',   points:210, photo:'', badge:'' },
+    { _id:'dc5', name:'Arsenal',         club:'Inglaterra — PL',    points:145, photo:'', badge:'' }
+  ],
+  best_manager: [
+    { _id:'dm1', name:'Carlo Ancelotti', club:'Real Madrid',         points:380, photo:'', badge:'' },
+    { _id:'dm2', name:'Pep Guardiola',   club:'Manchester City',     points:312, photo:'', badge:'' },
+    { _id:'dm3', name:'Xabi Alonso',     club:'Bayer Leverkusen',   points:265, photo:'', badge:'' },
+    { _id:'dm4', name:'Luis Enrique',    club:'Paris SG',            points:190, photo:'', badge:'' },
+    { _id:'dm5', name:'Simone Inzaghi',  club:'Inter de Milán',     points:128, photo:'', badge:'' }
+  ],
+  golden_boot: { name:'Erling Haaland', club:'Manchester City', goals:36, photo:'', club_badge:'', winner_highlights:'' },
+  the_best: [
+    { _id:'tb1',  name:'Kylian Mbappé',      club:'Real Madrid',         points:720, photo:'', badge:'' },
+    { _id:'tb2',  name:'Erling Haaland',      club:'Manchester City',     points:680, photo:'', badge:'' },
+    { _id:'tb3',  name:'Vinicius Jr.',         club:'Real Madrid',         points:610, photo:'', badge:'' },
+    { _id:'tb4',  name:'Pedri González',       club:'FC Barcelona',        points:540, photo:'', badge:'' },
+    { _id:'tb5',  name:'Rodri Hernández',      club:'Manchester City',     points:490, photo:'', badge:'' },
+    { _id:'tb6',  name:'Lautaro Martínez',     club:'Inter de Milán',     points:420, photo:'', badge:'' },
+    { _id:'tb7',  name:'Florian Wirtz',        club:'Bayer Leverkusen',   points:350, photo:'', badge:'' },
+    { _id:'tb8',  name:'Bukayo Saka',          club:'Arsenal',             points:280, photo:'', badge:'' },
+    { _id:'tb9',  name:'Harry Kane',           club:'Bayern München',      points:190, photo:'', badge:'' },
+    { _id:'tb10', name:'Antoine Griezmann',    club:'Atlético Madrid',     points:120, photo:'', badge:'' }
+  ],
+  ballon_dor: [
+    { _id:'bd1',  name:'Kylian Mbappé',      club:'Real Madrid',     points:847, photo:'', club_badge:'' },
+    { _id:'bd2',  name:'Erling Haaland',     club:'Manchester City', points:792, photo:'', club_badge:'' },
+    { _id:'bd3',  name:'Vinicius Jr.',        club:'Real Madrid',     points:731, photo:'', club_badge:'' },
+    { _id:'bd4',  name:'Pedri González',      club:'FC Barcelona',    points:620, photo:'', club_badge:'' },
+    { _id:'bd5',  name:'Rodri Hernández',     club:'Manchester City', points:589, photo:'', club_badge:'' },
+    { _id:'bd6',  name:'Phil Foden',          club:'Manchester City', points:398, photo:'', club_badge:'' },
+    { _id:'bd7',  name:'Jude Bellingham',     club:'Real Madrid',     points:362, photo:'', club_badge:'' },
+    { _id:'bd8',  name:'Florian Wirtz',       club:'Bayer Leverkusen',points:310, photo:'', club_badge:'' },
+    { _id:'bd9',  name:'Rafael Leão',         club:'AC Milan',        points:278, photo:'', club_badge:'' },
+    { _id:'bd10', name:'Bukayo Saka',         club:'Arsenal',         points:245, photo:'', club_badge:'' },
+    { _id:'bd11', name:'Dani Olmo',           club:'FC Barcelona',    points:210, photo:'', club_badge:'' },
+    { _id:'bd12', name:'Lamine Yamal',        club:'FC Barcelona',    points:185, photo:'', club_badge:'' },
+    { _id:'bd13', name:'Antoine Griezmann',   club:'Atlético Madrid', points:160, photo:'', club_badge:'' },
+    { _id:'bd14', name:'Harry Kane',          club:'Bayern München',  points:142, photo:'', club_badge:'' },
+    { _id:'bd15', name:'Marcus Rashford',     club:'Aston Villa',     points:118, photo:'', club_badge:'' },
+    { _id:'bd16', name:'Gavi Páez',           club:'FC Barcelona',    points:95,  photo:'', club_badge:'' },
+    { _id:'bd17', name:'Nicolò Barella',      club:'Inter de Milán',  points:80,  photo:'', club_badge:'' },
+    { _id:'bd18', name:'İlkay Gündoğan',      club:'FC Barcelona',    points:65,  photo:'', club_badge:'' },
+    { _id:'bd19', name:'Bernardo Silva',      club:'Manchester City', points:50,  photo:'', club_badge:'' },
+    { _id:'bd20', name:'Declan Rice',         club:'Arsenal',         points:38,  photo:'', club_badge:'' },
+    { _id:'bd21', name:'Toni Kroos',          club:'Real Madrid',     points:28,  photo:'', club_badge:'' },
+    { _id:'bd22', name:'Granit Xhaka',        club:'Bayer Leverkusen',points:18,  photo:'', club_badge:'' },
+    { _id:'bd23', name:'Bruno Fernandes',     club:'Manchester United',points:12, photo:'', club_badge:'' },
+    { _id:'bd24', name:'Mason Mount',         club:'Manchester United',points:8,  photo:'', club_badge:'' },
+    { _id:'bd25', name:'Cody Gakpo',          club:'Liverpool',        points:5,  photo:'', club_badge:'' },
+    { _id:'bd26', name:'Jonathan Tah',        club:'Bayern München',  points:3,  photo:'', club_badge:'' },
+    { _id:'bd27', name:'Pau Cubarsí',         club:'FC Barcelona',    points:2,  photo:'', club_badge:'' },
+    { _id:'bd28', name:'Micky van de Ven',    club:'Tottenham',       points:0,  photo:'', club_badge:'' },
+    { _id:'bd29', name:'Marc Guéhi',          club:'Crystal Palace',  points:0,  photo:'', club_badge:'' },
+    { _id:'bd30', name:'Lautaro Martínez',    club:'Inter de Milán',  points:445,photo:'', club_badge:'' }
+  ]
+};
+
+function _demoBuildRankings(award) {
+  var d = DEMO_DATA[award];
+  if (!d) return [];
+  /* Golden Boot es winner_only */
+  if (!Array.isArray(d)) return [d];
+  var sorted = d.slice().sort(function(a, b) { return b.points - a.points; });
+  return sorted;
+}
+
+/* Override computeResults para la demo: usa DEMO_DATA */
+var _demoMode = false;
+
+function runDemoCeremony() {
+  _demoMode = true;
+  var speed = deepGet(App.data, 'config/ceremony_speed', 4500);
+  Ceremony.start(AWARD_SEQUENCE, speed);
+}
+
+window.onload = function() {
+  initLogin();
+  initFirebase();
+  window.App = App;
+  window.Ceremony = Ceremony;
+  window._demoMode = false;
+  window.launchCeremony = launchCeremony;
+  window.runDemoCeremony = runDemoCeremony;
+  window._ceremonyContinue = _ceremonyContinue;
+  window._ceremonyNextAward = _ceremonyNextAward;
+  window._ceremonyAdminNext = _ceremonyAdminNext;
+  window._adminBarShow = _adminBarShow;
+  window._ceremonyNextAward = _ceremonyNextAward;
+  window.initLiveCeremonyListener = initLiveCeremonyListener;
+  window._liveWrite = _liveWrite;
+  window.doLoginReturning = doLoginReturning;
+  window.clearReturning = clearReturning;
+  window.filterUsers = filterUsers;
+  window.onPlayerClick = onPlayerClick;
+  window.clearSlot = clearSlot;
+  window.submitVote = submitVote;
+  window.setAdminTab = setAdminTab;
+  window.adminLogout = adminLogout;
+  window.saveGeneralConfig = saveGeneralConfig;
+  window.saveMusicConfig = saveMusicConfig;
+  window.saveSpeedConfig = saveSpeedConfig;
+  window.addPlayer = addPlayer;
+  window.deletePlayer = deletePlayer;
+  window.addNominee = addNominee;
+  window.deleteNominee = deleteNominee;
+  window.clearVotes = clearVotes;
+  window.saveGoldenBoot = saveGoldenBoot;
+  window.saveAwardHighlights = saveAwardHighlights;
+  window.saveHighlights = saveHighlights;
+  window.openVoting = openVoting;
+  window.closeVoting = closeVoting;
+  window.setOverride = setOverride;
+  window.previewCeremony = previewCeremony;
+  window.triggerCeremony = triggerCeremony;
+  window.deactivateCeremony = deactivateCeremony;
+  window.saveCeremonyYear = saveCeremonyYear;
+  window.archiveYear = archiveYear;
+  window.handleImgFile = handleImgFile;
+  window.handleBadgeFile = handleBadgeFile;
+  window.updateImgPreview = updateImgPreview;
+  window.updateBadgePreview = updateBadgePreview;
+  console.log('%c\ud83c\udfc6 BALLON D\'OR CARGADO', 'color:#c9a84c;font-size:16px;font-weight:bold;');
+  console.log('%cAdmin: App.go("admin-login")  |  Demo: runDemoCeremony()', 'color:#888;font-size:12px;');
+};
+</script>
+</body>
+</html>
